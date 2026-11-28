@@ -1,0 +1,128 @@
+// Renders each screen through the real strip renderer into PPM images under
+// .pio/screens/ so layouts can be reviewed without the board. Also checks the
+// renderer's frame coverage and HUD dirty behaviour with the real scene.
+#include <unity.h>
+#include <stdio.h>
+#include <string.h>
+#include <sys/stat.h>
+
+#include "assets/assets.h"
+#include "assets/chunks.h"
+#include "game/game.h"
+#include "game/scene.h"
+#include "game/ui.h"
+#include "gfx/renderer.h"
+
+using namespace mia;
+
+void setUp() {}
+void tearDown() {}
+
+struct CapturePresenter : gfx::Presenter {
+    uint16_t bufs[2][gfx::kPanelW * 2 * gfx::kMaxStripRows];
+    uint16_t frame[gfx::kPanelH][gfx::kPanelW];
+    int rowsPushed = 0;
+    uint16_t* buffer(int i) override { return bufs[i]; }
+    void beginFrame() override { rowsPushed = 0; }
+    void push(int y, int rows, int i) override {
+        memcpy(&frame[y][0], bufs[i], (size_t)rows * gfx::kPanelW * 2);
+        rowsPushed += rows;
+    }
+    void save(const char* name) {
+        mkdir(".pio/screens", 0755);
+        char path[128];
+        snprintf(path, sizeof path, ".pio/screens/%s.ppm", name);
+        FILE* f = fopen(path, "wb");
+        if (!f) return;
+        fprintf(f, "P6 %d %d 255\n", gfx::kPanelW, gfx::kPanelH);
+        for (int y = 0; y < gfx::kPanelH; ++y)
+            for (int x = 0; x < gfx::kPanelW; ++x) {
+                const uint16_t v = gfx::swap16(frame[y][x]);
+                const uint8_t rgb[3] = {(uint8_t)((v >> 11) << 3), (uint8_t)(((v >> 5) & 63) << 2),
+                                        (uint8_t)((v & 31) << 3)};
+                fwrite(rgb, 1, 3, f);
+            }
+        fclose(f);
+    }
+};
+
+static CapturePresenter cap;
+static uint32_t seed() { return 2024; }
+static GameAssets ga() {
+    return GameAssets{assets::kChunks, assets::kChunkCount, assets::kChunkNext,
+                      assets::kStartChunk, assets::kSettingPalettes};
+}
+static InputFrame tapAt(const Rect& r) {
+    InputFrame f;
+    f.tapCount = 1;
+    f.taps[0] = Tap{{(int16_t)(r.x + 2), (int16_t)(r.y + 2)}, {(int16_t)(r.x + 2), (int16_t)(r.y + 2)}};
+    return f;
+}
+
+static void shot(gfx::Renderer& r, GameScene& sc, const char* name) {
+    sc.prepare();
+    r.forceFullRedraw();
+    r.renderFrame(sc);
+    TEST_ASSERT_EQUAL(gfx::kPanelH, cap.rowsPushed);
+    cap.save(name);
+}
+
+void test_render_all_screens() {
+    MemoryStore st;
+    st.hi = 4200;
+    Game g(ga(), st, seed);
+    GameScene sc(g);
+    gfx::Renderer r(cap);
+    g.begin(false);
+    for (int i = 0; i < 20; ++i) g.update(InputFrame{});
+    shot(r, sc, "1_title");
+
+    g.update(tapAt(kStartButton));
+    for (int i = 0; i < 120; ++i) g.update(InputFrame{});
+    shot(r, sc, "2_play_start");
+
+    // Jump mid-run for a more interesting frame.
+    InputFrame j;
+    j.jumpPresses = 1;
+    j.jumpHeld = true;
+    for (int i = 0; i < 300 && g.state() == GameState::Playing; ++i) {
+        g.setInvulnerable(2);
+        g.update(InputFrame{});
+    }
+    g.update(j);
+    for (int i = 0; i < 6; ++i) { InputFrame h; h.jumpHeld = true; g.update(h); }
+    shot(r, sc, "3_play_jump");
+
+    InputFrame p;
+    p.pausePressed = true;
+    g.update(p);
+    shot(r, sc, "4_paused");
+    g.update(tapAt(kResumeButton));
+
+    for (int i = 0; i < 30 * 600 && g.state() == GameState::Playing; ++i) g.update(InputFrame{});
+    for (int i = 0; i < 8; ++i) g.update(InputFrame{});
+    shot(r, sc, "5_game_over");
+}
+
+void test_hud_only_redrawn_when_changed() {
+    MemoryStore st;
+    Game g(ga(), st, seed);
+    GameScene sc(g);
+    gfx::Renderer r(cap);
+    g.begin(false);
+    g.startRun();
+    g.update(InputFrame{});
+    sc.prepare();
+    r.renderFrame(sc);
+    // Next frame with nothing changed: HUD skipped.
+    sc.prepare();
+    r.renderFrame(sc);
+    TEST_ASSERT_EQUAL(gfx::kPanelH - gfx::kHudH * gfx::kScale, cap.rowsPushed);
+}
+
+int main(int, char**) {
+    UNITY_BEGIN();
+    RUN_TEST(test_render_all_screens);
+    RUN_TEST(test_hud_only_redrawn_when_changed);
+    return UNITY_END();
+}

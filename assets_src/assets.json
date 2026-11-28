@@ -1,0 +1,20 @@
+{
+  "_comment": "Images converted to src/assets/assets.{h,cpp} by tools/png2c.py. Frames are laid out left to right.",
+  "images": [
+    {"name": "mia",         "file": "sprites/mia.png",        "frame_w": 16,  "frame_h": 24},
+    {"name": "strawberry",  "file": "sprites/strawberry.png", "frame_w": 8,   "frame_h": 8},
+    {"name": "golden",      "file": "sprites/golden.png",     "frame_w": 8,   "frame_h": 8},
+    {"name": "seed",        "file": "sprites/seed.png",       "frame_w": 8,   "frame_h": 8},
+    {"name": "sparkle",     "file": "sprites/sparkle.png",    "frame_w": 8,   "frame_h": 8},
+    {"name": "slug",        "file": "sprites/slug.png",       "frame_w": 16,  "frame_h": 8},
+    {"name": "bird",        "file": "sprites/bird.png",       "frame_w": 16,  "frame_h": 12},
+    {"name": "bramble",     "file": "sprites/bramble.png",    "frame_w": 16,  "frame_h": 16},
+    {"name": "puddle",      "file": "sprites/puddle.png",     "frame_w": 16,  "frame_h": 6},
+    {"name": "heart",       "file": "sprites/heart.png",      "frame_w": 8,   "frame_h": 8},
+    {"name": "pause_icon",  "file": "sprites/pause.png",      "frame_w": 8,   "frame_h": 8},
+    {"name": "logo_berry",  "file": "sprites/logo_berry.png", "frame_w": 16,  "frame_h": 16},
+    {"name": "tiles",       "file": "tiles/tiles.png",        "frame_w": 16,  "frame_h": 16},
+    {"name": "far_hills",   "file": "tiles/far_hills.png",    "frame_w": 160, "frame_h": 40},
+    {"name": "mid_hedge",   "file": "tiles/mid_hedge.png",    "frame_w": 160, "frame_h": 24}
+  ]
+}
