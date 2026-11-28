@@ -10,7 +10,7 @@ The XPT2046 touch controller reports only a **single touch point**, so the playe
 - A touch-controlled side-scrolling runner, **"Mia's Strawberry Adventure"**: the player character, **Mia** (a girl with brown hair in a pigtail, no hat), runs automatically through a garden world that scrolls right to left, collecting strawberries.
   - **Tap** to jump; **hold** for a higher jump (variable jump height). Tap again in mid-air for a double jump.
   - **Hold the bottom-left slide zone** to slide under flying hazards. (No swipe gestures: waiting to tell a swipe from a tap would delay every jump.)
-  - Collect seeds, strawberries and golden strawberries for points; avoid hazards such as slugs, birds, thorny brambles, puddles and gaps between platforms.
+  - Collect seeds, strawberries and golden strawberries for points; avoid hazards such as slugs, birds, thorny brambles, puddles, hanging vines (slide under them) and gaps between platforms.
   - Run distance and pickups make up the score; scroll speed and obstacle density rise over time.
   - Three lives with brief invulnerability after a hit.
 - Endless, procedurally generated level made from hand-designed tile "chunks" (ground runs, raised platforms, gaps, obstacle clusters) stitched together, getting harder as you go.

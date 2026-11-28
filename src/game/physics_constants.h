@@ -50,6 +50,43 @@
 #define ENT_BIRD_BOX_W  12
 #define ENT_BIRD_BOX_H  6
 #define ENT_BIRD_BOB    2        // +/- px vertical bob
+#define ENT_VINE_BOTTOM   1      // hurt box bottom, px below the top of its cell
+#define ENT_VINE_BOX_X    4
+#define ENT_VINE_BOX_W    8
+#define ENT_VINE_BOX_TOP  -96    // world px: above anything Mia can jump to
+
+// Moving insects. Each starts moving on the tick Mia's sprite x comes within
+// ENT_MOVE_TRIGGER px of its home x (its cell's left edge), i.e. as it reaches
+// the right edge of the screen. From then on its position depends only on the
+// ticks since that moment, so tools/fairness.py can replay it exactly.
+#define ENT_MOVE_TRIGGER  120    // = screen width (160) - MIA_SCREEN_X
+// Beetle: crawls left along the ground, at most ENT_BEETLE_RANGE px.
+#define ENT_BEETLE_Y      8
+#define ENT_BEETLE_BOX_X  2
+#define ENT_BEETLE_BOX_Y  2
+#define ENT_BEETLE_BOX_W  12
+#define ENT_BEETLE_BOX_H  6
+#define ENT_BEETLE_VX     65536  // 1.0 px/tick
+#define ENT_BEETLE_RANGE  64     // 4 tiles
+// Bee: hovers on the spot, bobbing from ground level (must jump) up to above
+// a standing Mia's head (run under), dwelling at both ends.
+#define ENT_BEE_Y         4
+#define ENT_BEE_BOX_X     3
+#define ENT_BEE_BOX_Y     2
+#define ENT_BEE_BOX_W     10
+#define ENT_BEE_BOX_H     9
+#define ENT_BEE_RISE      24     // px between lowest and highest
+#define ENT_BEE_PERIOD    64     // ticks per full bob (must be even)
+#define ENT_BEE_DWELL     4      // ticks of the half-period spent resting at each end
+// Dragonfly: flies left at head height (jump over or slide under).
+#define ENT_DRAGONFLY_Y      8
+#define ENT_DRAGONFLY_BOX_X  1
+#define ENT_DRAGONFLY_BOX_Y  3
+#define ENT_DRAGONFLY_BOX_W  14
+#define ENT_DRAGONFLY_BOX_H  4
+#define ENT_DRAGONFLY_VX     98304  // 1.5 px/tick
+#define ENT_DRAGONFLY_RANGE  80     // 5 tiles
+
 #define ENT_PICKUP_X    4
 #define ENT_PICKUP_Y    4
 #define ENT_PICKUP_SIZE 8

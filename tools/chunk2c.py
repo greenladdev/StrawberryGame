@@ -25,8 +25,10 @@ RUNWAY = 2
 MAX_HAZARDS_PER_16 = 8
 
 ENTITY_CHARS = {"*": "Seed", "S": "Strawberry", "G": "Golden",
-                "s": "Slug", "b": "Bird", "^": "Bramble", "~": "Puddle"}
-HAZARDS = {"s": "slug", "b": "bird", "^": "bramble", "~": "puddle"}
+                "s": "Slug", "b": "Bird", "^": "Bramble", "~": "Puddle", "v": "Vine",
+                "e": "Beetle", "z": "Bee", "d": "Dragonfly"}
+HAZARDS = {"s": "slug", "b": "bird", "^": "bramble", "~": "puddle", "v": "vine",
+           "e": "beetle", "z": "bee", "d": "dragonfly"}
 TILE_CHARS = {".": 0, "#": 1, "=": 2}   # empty, ground, platform
 
 
@@ -93,11 +95,35 @@ class Chunk:
         for (ch, c, r) in self.ents:
             if self.kinds[r][c] != 0:
                 raise ChunkError(f"{where}: entity '{ch}' at col {c + 1} row {r + 1} overlaps a tile")
+            if ch == "v" and (r + 1 >= ROWS or self.kinds[r + 1][c] != 1):
+                raise ChunkError(f"{where}: vine at col {c + 1} row {r + 1} must be directly above ground")
+            if ch in ("e", "z", "d"):
+                self.validate_insect(where, HAZARDS[ch], c, r)
         nh = sum(1 for (ch, _, _) in self.ents if ch in HAZARDS)
         if nh * 16 > MAX_HAZARDS_PER_16 * self.width:
             raise ChunkError(f"{where}: too many hazards ({nh}) for its width")
         if self.tier == 0 and nh:
             raise ChunkError(f"{where}: tier-0 (start) chunks may not contain hazards")
+
+
+    def validate_insect(self, where, name, c, r):
+        """Insects stay inside their chunk (so the per-chunk fairness check
+        holds) and don't move through tiles. Beetles and bees need ground
+        (or a platform) under them the whole way."""
+        n = fairness.INSECT_RANGE_COLS[name]
+        if c - n < RUNWAY:
+            raise ChunkError(f"{where}: {name} at col {c + 1} travels {n} tiles left, so it must be at "
+                             f"col {RUNWAY + n + 1} or later to stay out of the start runway")
+        for cc in range(c - n, c + 1):
+            if self.kinds[r][cc] != 0:
+                raise ChunkError(f"{where}: {name} at col {c + 1} row {r + 1}: its path is blocked at col {cc + 1}")
+            if name != "dragonfly" and (r + 1 >= ROWS or self.kinds[r + 1][cc] == 0):
+                raise ChunkError(f"{where}: {name} at col {c + 1} row {r + 1} needs ground under it"
+                                 + (f" (missing at col {cc + 1})" if n else ""))
+        if name == "bee":
+            for rr in (r - 1, r - 2):   # room to rise
+                if rr < 0 or self.kinds[rr][c] == 1:
+                    raise ChunkError(f"{where}: bee at col {c + 1} row {r + 1} needs 2 empty rows above it")
 
 
 def parse_file(path):

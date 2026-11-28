@@ -141,6 +141,7 @@ void Game::updatePlaying(const InputFrame& in) {
     _score.setDistancePx(cam);
     _level.update(cam, _score.metres(), _pool);
     _pool.despawnBefore(cam - TILE);
+    _pool.moveInsects(miaX());
 
     // Setting changes every 1000 m.
     const int setting = settingForMetres(_score.metres());

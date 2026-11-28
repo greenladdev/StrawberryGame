@@ -119,6 +119,21 @@ void GameScene::drawWorld(IndexStrip& s, bool clipHud) {
             break;
         case EntityType::Bramble: gfx::drawSprite(s, assets::bramble, 0, x, y); break;
         case EntityType::Puddle: gfx::drawSprite(s, assets::puddle, 0, x, y); break;
+        case EntityType::Vine: {
+            // Tip (frame 1) with stem segments (frame 0) stacked up off the top.
+            const int sway = ((_g.tick() + e.col * 7) >> 4) & 1;
+            gfx::drawSprite(s, assets::vine, 1, x + sway, y);
+            for (int sy = y - 16; sy > gfx::kPlayfieldY - 16; sy -= 16)
+                gfx::drawSprite(s, assets::vine, 0, x, sy);
+            break;
+        }
+        case EntityType::Beetle:
+            gfx::drawSprite(s, assets::beetle, e.moveT >= 0 ? (e.age >> 2) & 1 : 0, x, y);
+            break;
+        case EntityType::Bee: gfx::drawSprite(s, assets::bee, (_g.tick() >> 1) & 1, x, y); break;
+        case EntityType::Dragonfly:
+            gfx::drawSprite(s, assets::dragonfly, (_g.tick() >> 1) & 1, x, y);
+            break;
         case EntityType::Sparkle: {
             const int f = e.age / 3;
             if (f < assets::sparkle.frames) gfx::drawSprite(s, assets::sparkle, f, x, y);

@@ -13,7 +13,7 @@
 
 // Display SPI write clock. Raised after hardware tuning (task 2.5).
 #ifndef CYD_TFT_SPI_HZ
-#define CYD_TFT_SPI_HZ    40000000
+#define CYD_TFT_SPI_HZ    80000000   // tested clean on the ST7789 2USB board (task 2.5)
 #endif
 #define CYD_TFT_SPI_READ_HZ 10000000
 

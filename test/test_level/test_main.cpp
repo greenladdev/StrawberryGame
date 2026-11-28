@@ -192,6 +192,7 @@ static bool botSurvives(uint32_t seed, int metres, int& reachedMetres) {
         l.update(px, reachedMetres, pool);
         pool.despawnBefore(px - 16);
         const int x = px + MIA_SCREEN_X;
+        pool.moveInsects(x);
         const bool window = (tick & 1) == 0;
         next.clear();
         for (const BotState& s : frontier) {
@@ -216,10 +217,14 @@ static bool botSurvives(uint32_t seed, int metres, int& reachedMetres) {
         }
         std::sort(next.begin(), next.end());
         next.erase(std::unique(next.begin(), next.end()), next.end());
-        const size_t cap = 400;
+        const size_t cap = 800;   // same budget as tools/fairness.py
         if (next.size() > cap) {   // keep an evenly spread subset
             std::vector<BotState> keep;
             for (size_t i = 0; i < cap; ++i) keep.push_back(next[i * next.size() / cap]);
+            // Also keep every grounded state (a handful): sliding under a vine needs them.
+            for (const BotState& s : next)
+                if (s.p.grounded && !std::binary_search(keep.begin(), keep.end(), s)) keep.push_back(s);
+            std::sort(keep.begin(), keep.end());
             next.swap(keep);
         }
         frontier.swap(next);

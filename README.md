@@ -3,7 +3,8 @@
 A retro side-scrolling runner for the **AITRIP ESP32-2432S028R** ("Cheap Yellow
 Display"). Mia, a girl with brown hair in a pigtail, runs through gardens,
 strawberry fields, greenhouses and sunsets collecting strawberries while
-dodging slugs, birds, brambles, puddles and gaps.
+dodging slugs, birds, brambles, puddles, hanging vines, beetles, bees,
+dragonflies and gaps.
 
 - 320×240 chunky pixel art (160×120 logical pixels at 2×) with parallax scrolling at 30 fps
 - Touch-only controls

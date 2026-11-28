@@ -13,6 +13,11 @@ public:
     static constexpr int kRingCols = 64;
     static constexpr int kAheadCols = 26;   // keep at least this many columns generated ahead
     static constexpr int kSpawnAheadCols = 12;   // spawn entities ~1 screen ahead
+    // Insects must already be in the pool when Mia comes within trigger range,
+    // or they would start moving late. Worst case: spawned with the camera up
+    // to a tile past the column boundary.
+    static_assert((kSpawnAheadCols - 2) * TILE - MIA_SCREEN_X >= ENT_MOVE_TRIGGER,
+                  "insects would spawn after their move trigger");
 
     Level(const Chunk* chunks, int count, const uint64_t* next, int startChunk)
         : _chunks(chunks), _count(count), _next(next), _start(startChunk) {}

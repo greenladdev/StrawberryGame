@@ -17,6 +17,8 @@ A build-time checker SHALL simulate Mia's jump physics, using the same integer m
 - every step up fits within one single-jump height;
 - every hazard can be jumped or slid under, with enough ground to land and jump again before the next one.
 
+Hanging vines SHALL appear from tier 1, so sliding is needed early in every run, and in combinations with other hazards in higher tiers.
+
 #### Scenario: Impossible gap rejected
 - **WHEN** a chunk has a gap that Mia can't clear at the slowest speed its tier can appear at
 - **THEN** the build fails and names the chunk and the gap

@@ -23,7 +23,7 @@ supplies its own colours for indices 0–11. Indices 12–15 always come from
 | 7 | Soil dark | `#5a3820` |
 | 8 | Strawberry red | `#e8283c` |
 | 9 | Dark red | `#9e1530` |
-| 10 | Gold / seed yellow | `#ffd23c` |
+| 10 | Gold (golden strawberry) | `#ffd23c` |
 | 11 | White | `#fff8f0` |
 | 12 | Mia's hair (brown) | `#7a4a26` |
 | 13 | Mia's skin | `#ffd2b0` |
@@ -48,7 +48,11 @@ around characters and objects, and a lighter highlight colour on top.
 | `sprites/sparkle.png` | 8×8 | 3 |
 | `sprites/slug.png` | 16×8 | 2 |
 | `sprites/bird.png` | 16×12 | 2 |
+| `sprites/vine.png` | 16×16 | 2 (stem segment, tip) |
 | `sprites/bramble.png` | 16×16 | 1 |
+| `sprites/beetle.png` | 16×8 | 2 (walk cycle), facing left |
+| `sprites/bee.png` | 16×12 | 2 (wings), facing left |
+| `sprites/dragonfly.png` | 16×8 | 2 (wings), facing left |
 | `sprites/puddle.png` | 16×6 | 1 |
 | `sprites/heart.png`, `pause.png` | 8×8 | 1 |
 | `sprites/logo_berry.png` | 16×16 | 1 |

@@ -63,6 +63,10 @@ Mia's movement SHALL use a fixed 30Hz simulation step with fixed-point maths, so
 - **WHEN** Mia slides on the ground as a low-flying bird passes at head height
 - **THEN** no collision with the bird is registered
 
+#### Scenario: Slide under a hanging vine
+- **WHEN** Mia slides on the ground under a hanging vine
+- **THEN** no collision is registered, whereas standing or jumping at any height into the vine costs a life
+
 ### Requirement: Tile collision
 Mia SHALL land on and run along ground and platform tiles. Platforms SHALL be one-way: Mia jumps up through them and lands on top. Gaps that go to the bottom of the screen SHALL be pits. Falling into a pit, or running into the side of a ground wall, SHALL cost one life. Mia SHALL then reappear floating near the top of the screen until there is ground below her, then drop onto it with temporary invulnerability.
 
@@ -83,11 +87,19 @@ Mia SHALL land on and run along ground and platform tiles. Platforms SHALL be on
 - **THEN** she passes through it and can land on its top
 
 ### Requirement: Hazards and lives
-Slugs, birds, brambles and puddles SHALL be hazards. Touching a hazard while not invulnerable SHALL cost one life and SHALL give 2 seconds of invulnerability, during which Mia blinks. The run SHALL end when lives reach zero. Mia's hurtbox SHALL be smaller than her sprite and SHALL NOT include her pigtail.
+Slugs, birds, brambles, puddles, hanging vines, beetles, bees and dragonflies SHALL be hazards. A hanging vine SHALL reach from above the top of the screen down to just above a sliding Mia's head, so it can only be passed by sliding. Beetles, bees and dragonflies SHALL move: each SHALL start moving when it reaches the right edge of the screen, and from then on its position SHALL depend only on the time since it started, so the fairness check can replay it. A beetle SHALL crawl left along the ground, a dragonfly SHALL fly left at head height, and a bee SHALL bob in place between ground level and above a standing Mia's head. Beetles and dragonflies SHALL travel a limited distance so they stay within their own chunk. Touching a hazard while not invulnerable SHALL cost one life and SHALL give 2 seconds of invulnerability, during which Mia blinks. The run SHALL end when lives reach zero. Mia's hurtbox SHALL be smaller than her sprite and SHALL NOT include her pigtail.
 
 #### Scenario: Hit by a hazard
 - **WHEN** Mia touches a slug while not invulnerable
 - **THEN** lives go down by one, the hit sound plays, and Mia blinks and is invulnerable for 2 seconds
+
+#### Scenario: Insect starts moving as it appears
+- **WHEN** a beetle's cell reaches the right edge of the screen
+- **THEN** the beetle starts crawling left towards Mia and stops after 4 tiles
+
+#### Scenario: Run under a high bee
+- **WHEN** Mia runs past a bee while it is at the top of its bob
+- **THEN** no collision with the bee is registered
 
 #### Scenario: Invulnerability
 - **WHEN** Mia touches a hazard while invulnerable

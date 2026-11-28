@@ -57,7 +57,8 @@ class World:
         self.left_h = left_height
         self.right_h = right_height
         self.hazards = hazards          # list of (type, col, row)
-        self.boxes = [hazard_box(t, c, r) for (t, c, r) in hazards]
+        self.boxes = [hazard_box(t, c, r) for (t, c, r) in hazards if t not in INSECTS]
+        self.insects = [(t, c, r) for (t, c, r) in hazards if t in INSECTS]
         self._cache = {}
 
     def kind(self, col, row):
@@ -93,7 +94,77 @@ def hazard_box(t, col, row):
         y += K["ENT_BIRD_Y"]
         b = K["ENT_BIRD_BOB"]
         return (x + K["ENT_BIRD_BOX_X"], y + K["ENT_BIRD_BOX_Y"] - b, K["ENT_BIRD_BOX_W"], K["ENT_BIRD_BOX_H"] + 2 * b)
+    if t == "vine":
+        bottom = y + K["ENT_VINE_BOTTOM"]
+        return (x + K["ENT_VINE_BOX_X"], K["ENT_VINE_BOX_TOP"], K["ENT_VINE_BOX_W"], bottom - K["ENT_VINE_BOX_TOP"])
     raise ValueError(t)
+
+
+# --------------------------------------------------------------------------
+# Moving insects (mirror of mia::moveInsect in entities.cpp)
+# --------------------------------------------------------------------------
+INSECTS = ("beetle", "bee", "dragonfly")
+# Tiles an insect's path covers to the left of its home cell (chunk2c checks
+# they stay inside the chunk and clear of tiles).
+INSECT_RANGE_COLS = {
+    "beetle": -(-K["ENT_BEETLE_RANGE"] // TILE),
+    "dragonfly": -(-K["ENT_DRAGONFLY_RANGE"] // TILE),
+    "bee": 0,
+}
+# In the game the scroll speed creeps up while an insect is in view, so its
+# timing can drift slightly from this constant-speed replay: pad its box.
+INSECT_MARGIN = 1
+
+
+def bee_rise(t):
+    half = K["ENT_BEE_PERIOD"] // 2
+    p = t % K["ENT_BEE_PERIOD"]
+    tri = p if p < half else K["ENT_BEE_PERIOD"] - p
+    # C++ integer division truncates towards zero; the clamp hides the difference
+    r = int((tri - K["ENT_BEE_DWELL"]) * K["ENT_BEE_RISE"] / (half - 2 * K["ENT_BEE_DWELL"]))
+    return max(0, min(K["ENT_BEE_RISE"], r))
+
+
+def insect_box(t, col, row, mt):
+    """Hurt box `mt` ticks after the insect started moving (mt < 0: not yet)."""
+    x, y = col * TILE, row * TILE
+    m = INSECT_MARGIN
+    if t == "beetle":
+        if mt >= 0:
+            x -= min((mt * K["ENT_BEETLE_VX"]) >> 16, K["ENT_BEETLE_RANGE"])
+        y += K["ENT_BEETLE_Y"]
+        box = (K["ENT_BEETLE_BOX_X"], K["ENT_BEETLE_BOX_Y"], K["ENT_BEETLE_BOX_W"], K["ENT_BEETLE_BOX_H"])
+    elif t == "dragonfly":
+        if mt >= 0:
+            x -= min((mt * K["ENT_DRAGONFLY_VX"]) >> 16, K["ENT_DRAGONFLY_RANGE"])
+        y += K["ENT_DRAGONFLY_Y"]
+        box = (K["ENT_DRAGONFLY_BOX_X"], K["ENT_DRAGONFLY_BOX_Y"], K["ENT_DRAGONFLY_BOX_W"], K["ENT_DRAGONFLY_BOX_H"])
+    elif t == "bee":
+        y += K["ENT_BEE_Y"] - (bee_rise(mt) if mt >= 0 else 0)
+        box = (K["ENT_BEE_BOX_X"], K["ENT_BEE_BOX_Y"], K["ENT_BEE_BOX_W"], K["ENT_BEE_BOX_H"])
+    else:
+        raise ValueError(t)
+    bx, by, bw, bh = box
+    return (x + bx - m, y + by - m, bw + 2 * m, bh + 2 * m)
+
+
+def trigger_tick(col, x0_fixed, speed):
+    """First tick (possibly negative: before the search starts) on which Mia's
+    x at that tick, (x0_fixed + speed * (tick + 1)) >> 16, is within trigger
+    range of the insect's home x."""
+    home = col * TILE
+
+    def on(k):
+        return home - ((x0_fixed + speed * (k + 1)) >> 16) <= K["ENT_MOVE_TRIGGER"]
+
+    k = 0
+    if on(0):
+        while on(k - 1):
+            k -= 1
+    else:
+        while not on(k):
+            k += 1
+    return k
 
 
 # --------------------------------------------------------------------------
@@ -196,13 +267,13 @@ def step(w, x, s, presses, held, slide):
     return (y, vy, grounded, holding, double_used, sliding, coyote)
 
 
-def hurt(w, x, s, ):
+def hurt(w, x, s, extra=()):
     y, sliding = s[0], s[5]
     top = y >> 16
     bx = x + K["MIA_BOX_X"]
     by = top + (K["MIA_BOX_TOP_SLIDE"] if sliding else K["MIA_BOX_TOP"])
     bw, bh = K["MIA_BOX_W"], top + K["MIA_H"] - by
-    for (hx, hy, hw, hh) in w.boxes:
+    for (hx, hy, hw, hh) in (*w.boxes, *extra):
         if bx < hx + hw and hx < bx + bw and by < hy + hh and hy < by + bh:
             return True
     return False
@@ -233,11 +304,13 @@ def passable(w, speed, start_col=-2, max_states=800, granularity=2, phase=0):
     goal_x = (w.width + 1) * TILE
     tick = 0
     furthest = start_col * TILE
+    triggers = [trigger_tick(c, x_fixed, speed) for (_, c, _) in w.insects]
     while frontier:
         x_fixed += speed
         x = x_fixed >> 16
         if x >= goal_x:
             return True, ""
+        moving = [insect_box(t, c, r, tick - k) for (t, c, r), k in zip(w.insects, triggers)]
         new_window = (tick % granularity) == 0
         nxt = set()
         for (s, act) in frontier:
@@ -253,13 +326,15 @@ def passable(w, speed, start_col=-2, max_states=800, granularity=2, phase=0):
                     if slide and not s[2]:
                         continue
                 ns = step(w, x, s, p, held, slide)
-                if ns is None or hurt(w, x, ns):
+                if ns is None or hurt(w, x, ns, moving):
                     continue
                 nxt.add((ns, a))
         if len(nxt) > max_states:
+            # Sample evenly, but always keep the grounded states too: there are
+            # only a handful, and sliding under a vine depends on them.
             ordered = sorted(nxt, key=lambda e: (e[0][0], e[0][1], e[0][2:]))
             stride = len(ordered) / max_states
-            nxt = {ordered[int(i * stride)] for i in range(max_states)}
+            nxt = {ordered[int(i * stride)] for i in range(max_states)} | {e for e in nxt if e[0][2]}
         frontier = nxt
         if frontier:
             furthest = x

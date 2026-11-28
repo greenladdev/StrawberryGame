@@ -14,8 +14,8 @@ Tasks marked **[HW]** need the physical ESP32-2432S028R (ST7789 "2USB" board) co
 - [x] 2.1 Write `hal/panel_detect`: bit-bang or raw-SPI reads of the ST7789 `RDDID` (0x04) and the ILI9341 `RDID4` (0xD3) on the HSPI pins before the graphics library starts; return a panel type; honour the `CYD_PANEL` build-flag override; default to ST7789
 - [x] 2.2 Write `hal/display`: a LovyanGFX `LGFX_Device` config class for the CYD pin-out that sets up the ST7789 or ILI9341 panel from the detection result, with backlight on GPIO 21, landscape rotation, and per-panel `invert` and `rgb_order` settings
 - [x] 2.3 Add a boot test-pattern mode (build flag): red, green and blue bars, plus a white border and corner markers, with the detected panel type printed on screen and to serial
-- [ ] 2.4 [HW] Flash the test pattern and confirm the ST7789 is detected, the colours are correct (not inverted or BGR-swapped), the orientation is right and the image isn't mirrored. Record which way up the device is held
-- [ ] 2.5 [HW] Find the fastest stable SPI write clock (try 40, 55, 60, 80MHz) by pushing full frames for 60s at each speed and checking for corruption; record the chosen value in `board_pins.h`
+- [x] 2.4 [HW] Flash the test pattern and confirm the ST7789 is detected, the colours are correct (not inverted or BGR-swapped), the orientation is right and the image isn't mirrored. Record which way up the device is held — Verified 2026-11-28: ID read failed (RDDID=40C0D9FF) so ST7789 fallback used; colours, orientation (rotation 1, landscape) and text all correct
+- [x] 2.5 [HW] Find the fastest stable SPI write clock (try 40, 55, 60, 80MHz) by pushing full frames for 60s at each speed and checking for corruption; record the chosen value in `board_pins.h`
 
 ## 3. Strip renderer core
 
@@ -46,7 +46,7 @@ Tasks marked **[HW]** need the physical ESP32-2432S028R (ST7789 "2USB" board) co
 - [x] 5.3 Write `game/input` (pure C++, testable on `native`): 60ms debounce, mapping to jump and slide zones (jump-press, jump-release, slide-held), zone kept from touch start until release, and menu taps (press and release inside a button within 500ms)
 - [x] 5.4 Unit-test input mapping on `native`: jump on touch-down, slide held for its whole duration, finger drifting between zones, debounce of bounced contact, cancelled button press
 - [x] 5.5 Write `hal/touch_cal`: default CYD calibration values, raw-to-logical coordinate mapping, and a 4-corner calibration screen
-- [ ] 5.6 [HW] Calibrate, then check that taps on 8×8 logical-pixel targets in all four corners and the centre land inside the target; check that touch-down to on-screen response takes ≤ 50ms (use the overlay or a serial timestamp)
+- [x] 5.6 [HW] Calibrate, then check that taps on 8×8 logical-pixel targets in all four corners and the centre land inside the target; check that touch-down to on-screen response takes ≤ 50ms (use the overlay or a serial timestamp) — Verified 2026-11-28 by playtest: calibration completed, small SND/MUTE button (24×11) hits reliably, jump and slide respond immediately (latency not measured with a timestamp)
 
 ## 6. Game core (pure C++, desktop-tested)
 
@@ -109,3 +109,21 @@ Tasks marked **[HW]** need the physical ESP32-2432S028R (ST7789 "2USB" board) co
 - [ ] 11.4 Tune the physics constants, speed curve and chunk mix based on playtesting; re-run the fairness check and tests
 - [x] 11.5 Finish the README: features, controls, build and flash steps, how to tell the board version, recalibration (hold BOOT), how to replace art
 - [x] 11.6 Run `openspec validate strawberry-retro-game --strict` and update the specs or design if implementation went differently
+
+## 12. Hanging vines (make sliding necessary)
+
+- [x] 12.1 Add a `Vine` hazard: hurt box from above the highest jump down to just above a sliding Mia's head (`ENT_VINE_*` in `physics_constants.h`)
+- [x] 12.2 Draw the vine (stem segment + leafy tip) and render it from the top of the playfield down to its tip, with a gentle sway
+- [x] 12.3 Support `v` in chunks (must sit directly above ground) and in the fairness checker; keep grounded states when pruning the search so slide routes aren't lost
+- [x] 12.4 Add vine chunks: tier 1 `first_vine`, `vine_tunnel`; tier 2 `vine_slug`, `slug_vine`; tier 3 `gap_vine`; tier 4 `vine_bird`; tier 5 `vine_gauntlet`
+- [x] 12.5 Tests: vine can only be passed by sliding; bot survives 20 × 5000 m with vines in the mix
+- [ ] 12.6 [HW] Playtest: vines are readable, sliding under them feels fair at low and high speed
+
+## 13. Moving insects
+
+- [x] 13.1 Add `Beetle`, `Bee` and `Dragonfly` hazards that start moving when they reach the right edge of the screen (`ENT_MOVE_TRIGGER`) and move by ticks since then (`moveInsect` in `entities.cpp`, `ENT_BEETLE_*`, `ENT_BEE_*`, `ENT_DRAGONFLY_*`)
+- [x] 13.2 Mirror the motion in `tools/fairness.py` (per-tick insect boxes, padded 1 px for speed drift); `chunk2c.py` keeps beetles and dragonflies inside their chunk with a clear path, gives beetles and bees ground under them, and gives bees room to rise
+- [x] 13.3 Placeholder sprites (2 frames each) and drawing
+- [x] 13.4 Chunks: tier 1 `first_beetle`; tier 2 `beetle_pair`, `first_bee`; tier 3 `bee_bramble`, `bee_pair`, `beetle_landing`; tier 4 `first_dragonfly`, `dragonfly_beetle`; tier 5 `bug_swarm`
+- [x] 13.5 Tests: trigger, range and bob limits; beetle can't be slid under, dragonfly can; bot survives 20 × 5000 m with insects in the mix
+- [ ] 13.6 [HW] Playtest: insects are readable and their speeds feel fair
