@@ -1189,6 +1189,21 @@ Expected: `30FPS`, worst frame under 28 ms, `LATE0`. Note the measured worst fra
 
 ---
 
+### Task 4b: Speed up the drawing loops
+
+**Why:** After Task 4 the slowest frame measured on the ST7789 board went from about 16 ms (160x120) to about 30-31 ms (320x240). Per-pixel `Image4::pixel()` recomputes `frame * frameBytes()` and `y * w + x`, and writes through `uint8_t*` force the compiler to reload `img.w`, `img.h` and `img.data` for every pixel.
+
+**Changes:**
+- `drawSprite`: source row pointer computed once per row, locals for width and bank, nibbles stepped directly (odd first pixel, whole bytes, odd last pixel; flipped case uses a per-pixel loop on the row pointer).
+- `drawRepeatingLayer`: row pointer and locals per row, nibble taken from `row[sx >> 1]` with wrap-around.
+- `expandStrip`: two pixels per 32-bit store, result byte-identical.
+
+**Tests added (`test_gfx`):** sprite at odd x with left (x = -1) and right (x = kScreenW - 3) clipping, flipped and not; repeating layer with odd and negative scroll; `expandStrip` with 3 rows and distinct palette entries. They passed on the old code first and still pass. Reference screenshots in `.pio/golden2/` are byte-identical.
+
+**Acceptance:** worst frame about 20 ms or less on the board, measured by the controller with the FPS overlay.
+
+---
+
 ## Phase B: palette bank pipeline
 
 ### Task 5: Bank palettes and build checks in `png2c.py`

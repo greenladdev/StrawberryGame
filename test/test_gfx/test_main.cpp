@@ -103,6 +103,69 @@ void test_repeating_layer_wraps_and_uses_bank() {
     TEST_ASSERT_EQUAL(0x71, s.row(0)[3]);  // wrapped
 }
 
+// ---- pinning tests for the fast drawing loops -------------------------------------
+static const uint8_t kSprite4x2[] = {0x12, 0x03, 0x45, 0x67};   // row0: 1,2,0,3  row1: 4,5,6,7
+static void expectRow(IndexStrip& s, int y, int x, const uint8_t* want, int n) {
+    for (int i = 0; i < n; ++i) TEST_ASSERT_EQUAL_HEX8(want[i], s.row(y)[x + i]);
+}
+void test_sprite_odd_x_clipped_left_and_right_flipped_or_not() {
+    Image4 img{4, 2, 1, 5, kSprite4x2};
+    static IndexStrip s;
+    s.y0 = 0; s.h = 2;
+    // left clip, x = -1, not flipped: source x 1..3 land at 0..2
+    fillRows(s, 0, 2, 9);
+    drawSprite(s, img, 0, -1, 0);
+    const uint8_t l0[] = {0x52, 9, 0x53, 9}, l1[] = {0x55, 0x56, 0x57, 9};
+    expectRow(s, 0, 0, l0, 4); expectRow(s, 1, 0, l1, 4);
+    // left clip, flipped: source x 2,1,0
+    fillRows(s, 0, 2, 9);
+    drawSprite(s, img, 0, -1, 0, true);
+    const uint8_t lf0[] = {9, 0x52, 0x51, 9}, lf1[] = {0x56, 0x55, 0x54, 9};
+    expectRow(s, 0, 0, lf0, 4); expectRow(s, 1, 0, lf1, 4);
+    // right clip, x = kScreenW - 3, not flipped: source x 0..2
+    fillRows(s, 0, 2, 9);
+    drawSprite(s, img, 0, kScreenW - 3, 0);
+    const uint8_t r0[] = {9, 0x51, 0x52, 9}, r1[] = {9, 0x54, 0x55, 0x56};
+    expectRow(s, 0, kScreenW - 4, r0, 4); expectRow(s, 1, kScreenW - 4, r1, 4);
+    // right clip, flipped: source x 3,2,1
+    fillRows(s, 0, 2, 9);
+    drawSprite(s, img, 0, kScreenW - 3, 0, true);
+    const uint8_t rf0[] = {9, 0x53, 9, 0x52}, rf1[] = {9, 0x57, 0x56, 0x55};
+    expectRow(s, 0, kScreenW - 4, rf0, 4); expectRow(s, 1, kScreenW - 4, rf1, 4);
+    TEST_ASSERT_EQUAL_HEX8(9, s.row(0)[0]);   // nothing written elsewhere
+}
+
+void test_repeating_layer_odd_and_negative_scroll() {
+    Image4 img{4, 1, 1, 7, kLayer4x1};   // 1,2,0,3
+    static IndexStrip s;
+    s.y0 = 0; s.h = 1;
+    const int scrolls[] = {3, -1, -3, 5, -5};
+    // expected first four pixels per scroll (source colours starting at scroll mod 4)
+    const int colours[] = {1, 2, 0, 3};
+    for (int t = 0; t < 5; ++t) {
+        fillRows(s, 0, 1, 9);
+        drawRepeatingLayer(s, img, 0, scrolls[t]);
+        int start = ((scrolls[t] % 4) + 4) % 4;
+        for (int x = 0; x < kScreenW; ++x) {
+            const int c = colours[(start + x) % 4];
+            TEST_ASSERT_EQUAL_HEX8(c ? (0x70 | c) : 9, s.row(0)[x]);
+        }
+    }
+}
+
+void test_expand_odd_rows_distinct_palette() {
+    static uint8_t idx[kScreenW * 3];
+    for (int i = 0; i < kScreenW * 3; ++i) idx[i] = (uint8_t)(i * 7 + 3);
+    static Palette p{};
+    for (int i = 0; i < kPaletteSize; ++i) p.c[i] = (uint16_t)(0x0101 * i + 0x1234);
+    static uint16_t out[kScreenW * 3 + 2];
+    out[kScreenW * 3] = 0xBEEF;
+    expandStrip(idx, 3, toPanelPalette(p), out);
+    for (int i = 0; i < kScreenW * 3; ++i)
+        TEST_ASSERT_EQUAL_HEX16(swap16(p.c[idx[i]]), out[i]);
+    TEST_ASSERT_EQUAL_HEX16(0xBEEF, out[kScreenW * 3]);   // no overrun
+}
+
 // ---- tilemap -----------------------------------------------------------------
 static uint8_t kTiles[2 * 128];   // tile 0 unused, tile 1 solid colour 5
 struct Ground : TileSource {
@@ -190,6 +253,9 @@ int main(int, char**) {
     RUN_TEST(test_sprite_writes_bank_skips_zero_flips_and_clips);
     RUN_TEST(test_strip_is_full_screen_width);
     RUN_TEST(test_repeating_layer_wraps_and_uses_bank);
+    RUN_TEST(test_sprite_odd_x_clipped_left_and_right_flipped_or_not);
+    RUN_TEST(test_repeating_layer_odd_and_negative_scroll);
+    RUN_TEST(test_expand_odd_rows_distinct_palette);
     RUN_TEST(test_tilemap_uses_tile_image_size_and_scrolls);
     RUN_TEST(test_text_width_and_draw);
     RUN_TEST(test_text_shadow_offset_is_one_logical_pixel);
