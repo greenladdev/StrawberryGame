@@ -147,6 +147,33 @@ class Png2cTest(unittest.TestCase):
             hdr = f.read()
         self.assertIn("constexpr int a_w = 2, a_h = 3, a_frames = 2;", hdr)
 
+    def test_font_sheet_emits_widths_and_chars(self):
+        # two 4x2 cells: 'A' uses columns 0-2, 'B' uses column 0 only
+        self.png("f.png", 8, 2, {(0, 0): 1, (2, 1): 1, (4, 0): 1})
+        self.write([{"name": "f", "file": "sprites/f.png", "frame_w": 4, "frame_h": 2,
+                     "frames": 2, "chars": "AB"}],
+                   palettes([bank(0, all=GARDEN)]))
+        cpp = self.build()
+        self.assertIn("const uint8_t f_widths[2] = {3, 1};", cpp)
+        self.assertIn('const char f_chars[] = "AB";', cpp)
+        with open(os.path.join(self.out, "assets.h")) as fh:
+            hdr = fh.read()
+        self.assertIn("extern const uint8_t f_widths[2];", hdr)
+        self.assertIn("extern const char f_chars[];", hdr)
+
+    def test_font_sheet_rejects_char_count_mismatch(self):
+        self.png("f.png", 8, 2)
+        self.errors([{"name": "f", "file": "sprites/f.png", "frame_w": 4, "frame_h": 2,
+                      "chars": "ABC"}],
+                    palettes([bank(0, all=GARDEN)]), "3 chars but 2 frames")
+
+    def test_font_chars_are_escaped(self):
+        self.png("f.png", 8, 2)
+        self.write([{"name": "f", "file": "sprites/f.png", "frame_w": 4, "frame_h": 2,
+                     "chars": "\\\""}],
+                   palettes([bank(0, all=GARDEN)]))
+        self.assertIn('const char f_chars[] = "\\\\\\"";', self.build())
+
     def test_rejects_duplicate_bank(self):
         self.png("a.png", 2, 1)
         self.errors([{"name": "a", "file": "sprites/a.png", "frame_w": 2, "frame_h": 1}],

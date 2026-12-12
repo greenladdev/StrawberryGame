@@ -99,6 +99,23 @@ def bank_palettes(pals):
     return full, defined
 
 
+def glyph_widths(data, w, h, frames):
+    """Rightmost non-empty column + 1 for each frame of packed 4bpp data (0 if empty)."""
+    out = []
+    fb = (w * h + 1) // 2
+    for f in range(frames):
+        right = 0
+        for y in range(h):
+            for x in range(w):
+                i = y * w + x
+                b = data[f * fb + (i >> 1)]
+                v = (b & 0x0F) if (i & 1) else (b >> 4)
+                if v and x + 1 > right:
+                    right = x + 1
+        out.append(right)
+    return out
+
+
 def build(src, out):
     with open(os.path.join(src, "assets.json")) as f:
         manifest = json.load(f)
@@ -128,6 +145,16 @@ def build(src, out):
             c.append("    " + ", ".join(f"0x{b:02x}" for b in data[i:i + 24]) + ",")
         c.append("};")
         c.append(f"const gfx::Image4 {name} = {{{w}, {hh}, {n}, {bank}, {name}_data}};")
+        if "chars" in e:
+            chars = e["chars"]
+            if len(chars) != n:
+                raise AssetError(f"{e['file']}: {len(chars)} chars but {n} frames")
+            widths = glyph_widths(data, w, hh, n)
+            h.append(f"extern const uint8_t {name}_widths[{n}];")
+            h.append(f"extern const char {name}_chars[];")
+            c.append(f"const uint8_t {name}_widths[{n}] = {{{', '.join(str(x) for x in widths)}}};")
+            esc = chars.replace("\\", "\\\\").replace('"', '\\"')
+            c.append(f'const char {name}_chars[] = "{esc}";')
         c.append("")
 
     h += ["", f"constexpr int kSettingCount = {len(order)};"]
