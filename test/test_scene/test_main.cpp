@@ -8,6 +8,7 @@
 
 #include "assets/assets.h"
 #include "assets/chunks.h"
+#include "game/cal_scene.h"
 #include "game/game.h"
 #include "game/scene.h"
 #include "game/ui.h"
@@ -264,6 +265,26 @@ void test_title_sparkle_follows_tick() {
     TEST_ASSERT_EQUAL(0, titleBerryBob(48));
 }
 
+void test_render_calibration() {
+    gfx::Renderer r(cap);
+    CalibrationScene sc;
+    sc.setTargets(2);                       // targets 0-1 done, 2 pending, 3 hidden
+    sc.setMessage(CalibrationScene::Message::None);
+    r.forceFullRedraw();
+    r.renderFrame(sc);
+    TEST_ASSERT_EQUAL(gfx::kPanelH, cap.rowsPushed);
+    cap.save("11_calibration");
+    sc.setTargets(4);
+    sc.setMessage(CalibrationScene::Message::Retry);
+    r.forceFullRedraw();
+    r.renderFrame(sc);
+    cap.save("11b_calibration_retry");
+    sc.setMessage(CalibrationScene::Message::Thanks);
+    r.forceFullRedraw();
+    r.renderFrame(sc);
+    cap.save("11c_calibration_thanks");
+}
+
 int main(int, char**) {
     UNITY_BEGIN();
     RUN_TEST(test_render_all_screens);
@@ -274,5 +295,6 @@ int main(int, char**) {
     RUN_TEST(test_card_covers_exactly_its_rect);
     RUN_TEST(test_button_pressed_state_follows_touch);
     RUN_TEST(test_title_sparkle_follows_tick);
+    RUN_TEST(test_render_calibration);
     return UNITY_END();
 }

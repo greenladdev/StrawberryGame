@@ -10,6 +10,7 @@
 #include "assets/assets.h"
 #include "fonts.h"
 #include "gfx/tilemap.h"
+#include "sky.h"
 #include "ui.h"
 #include "widgets.h"
 
@@ -39,33 +40,7 @@ constexpr int kFarHillsY = 88, kFarHillsShift = 3;
 constexpr int kNearHillsY = 112, kNearHillsShift = 2;
 constexpr int kHedgeY = 140, kHedgeShift = 1;
 
-// Sky: bank-6 gradient, colours 1 (top) .. 8 (horizon) over the playfield's
-// 208 rows, with 4x4 ordered dithering between bands.
-constexpr int kSkyRows = gfx::kScreenH - gfx::kPlayfieldY;   // 208
-constexpr uint8_t kBayer[4][4] = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
-
-void skyRow(uint8_t* row, int y) {
-    if (y < gfx::kPlayfieldY) {   // title screen only
-        memset(row, gfx::bankIndex(6, 1), gfx::kScreenW);
-        return;
-    }
-    const int f16 = (y - gfx::kPlayfieldY) * 7 * 16 / (kSkyRows - 1);
-    const int b = f16 >> 4, t = f16 & 15;
-    if (t == 0) {
-        memset(row, gfx::bankIndex(6, 1 + (b < 7 ? b : 7)), gfx::kScreenW);
-        return;
-    }
-    // The pattern repeats every 4 px: build it once and store it as words (speed on the device).
-    uint8_t q[4];
-    for (int x = 0; x < 4; ++x) {
-        const int c = b + (t > kBayer[y & 3][x] ? 1 : 0);
-        q[x] = gfx::bankIndex(6, 1 + (c < 7 ? c : 7));
-    }
-    uint32_t w;
-    memcpy(&w, q, 4);
-    uint32_t* out = reinterpret_cast<uint32_t*>(row);
-    for (int i = 0; i < gfx::kScreenW / 4; ++i) out[i] = w;
-}
+constexpr int kSkyRows = gfx::kScreenH - gfx::kPlayfieldY;   // sky gradient over the playfield
 
 // Logical -> screen pixels.
 constexpr int S(int v) { return v * gfx::kScale; }
@@ -77,10 +52,6 @@ void spriteL(IndexStrip& s, const gfx::Image4& img, int frame, int x, int y) {
     gfx::drawSprite(s, img, frame, S(x), S(y));
 }
 using gfx::TextColour;
-// Text at logical (x, y), drawn in screen px.
-void textL(IndexStrip& s, int x, int y, const char* t, const gfx::Font& f, TextColour c) {
-    gfx::drawText(s, S(x), S(y), t, f, c);
-}
 
 class LevelTiles : public gfx::TileSource {
 public:
@@ -162,7 +133,7 @@ void GameScene::drawWorld(IndexStrip& s, bool clipHud) {
     const int camS = _g.cameraScreenX();   // camera in screen px (half-step scrolling)
 
     // Back to front: sky, clouds, far hills, near hills, hedge.
-    for (int y = s.y0; y < s.y0 + s.h; ++y) skyRow(s.row(y), y);
+    for (int y = s.y0; y < s.y0 + s.h; ++y) skyRow(s.row(y), y, gfx::kPlayfieldY, kSkyRows);
     gfx::drawRepeatingLayer(s, assets::clouds, kCloudsY, gfx::layerScroll(camS, kCloudsShift));
     gfx::drawRepeatingLayer(s, assets::far_hills, kFarHillsY, gfx::layerScroll(camS, kFarHillsShift));
     gfx::drawRepeatingLayer(s, assets::near_hills, kNearHillsY, gfx::layerScroll(camS, kNearHillsShift));
@@ -275,7 +246,9 @@ void GameScene::drawSlideHint(IndexStrip& s) {
         rectL(s, x, z.y + z.h - 1, 1, 1, kWhite);
     }
     for (int y = z.y; y < z.y + z.h; y += 4) rectL(s, z.x + z.w - 1, y, 1, 1, kWhite);
-    textL(s, 22, z.y + 4, "SLIDE", kFontRegular, TextColour::White);
+    const int tx = S(z.x) + 12, ty = S(z.y) + 8;
+    gfx::drawText(s, tx, ty, "SLIDE", kFontRegular, gfx::TextColour::White);
+    drawIcon(s, kIconDownArrow, tx + gfx::textWidth("SLIDE", kFontRegular) + 4, ty - 3);
 }
 
 void GameScene::drawPause(IndexStrip& s) {

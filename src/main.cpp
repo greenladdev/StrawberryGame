@@ -140,7 +140,7 @@ void setup() {
 
     if (needsCal) {
         Serial.println(bootHeld ? "BOOT held: recalibrating touch" : "No touch calibration stored");
-        cal = hal::runCalibration(display, touch);
+        cal = hal::runCalibration(renderer, touch);
         store->saveCalibration(cal);
         game->calibrationDone();
     }
