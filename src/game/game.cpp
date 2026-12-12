@@ -58,6 +58,11 @@ void Game::startRun() {
     _state = GameState::Playing;
 }
 
+void Game::debugSetSetting(int s) {
+    _setting = s;
+    _fader.set(_a.settingPalettes[s]);
+}
+
 void Game::update(const InputFrame& in) {
     _eventCount = 0;
     ++_tick;

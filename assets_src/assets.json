@@ -17,8 +17,10 @@
     {"name": "heart",       "file": "sprites/heart.png",      "frame_w": 8,   "frame_h": 8, "scale": 2, "bank": 0},
     {"name": "pause_icon",  "file": "sprites/pause.png",      "frame_w": 8,   "frame_h": 8, "scale": 2, "bank": 0},
     {"name": "logo_berry",  "file": "sprites/logo_berry.png", "frame_w": 16,  "frame_h": 16, "scale": 2, "bank": 0},
-    {"name": "tiles",       "file": "tiles/tiles.png",        "frame_w": 16,  "frame_h": 16, "scale": 2, "bank": 0},
-    {"name": "far_hills",   "file": "tiles/far_hills.png",    "frame_w": 160, "frame_h": 40, "scale": 2, "bank": 0},
-    {"name": "mid_hedge",   "file": "tiles/mid_hedge.png",    "frame_w": 160, "frame_h": 24, "scale": 2, "bank": 0}
+    {"name": "tiles",       "file": "tiles/tiles.png",        "frame_w": 32,  "frame_h": 32,  "bank": 11},
+    {"name": "clouds",      "file": "tiles/clouds.png",       "frame_w": 320, "frame_h": 64,  "bank": 7},
+    {"name": "far_hills",   "file": "tiles/far_hills.png",    "frame_w": 320, "frame_h": 80,  "bank": 8},
+    {"name": "near_hills",  "file": "tiles/near_hills.png",   "frame_w": 320, "frame_h": 64,  "bank": 9},
+    {"name": "hedge",       "file": "tiles/hedge.png",        "frame_w": 320, "frame_h": 48,  "bank": 10}
   ]
 }

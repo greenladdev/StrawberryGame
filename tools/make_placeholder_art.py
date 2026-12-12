@@ -25,6 +25,9 @@ import sys
 
 from PIL import Image
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from art import backgrounds, common  # noqa: E402
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "assets_src")
 LEGEND = {c: i for i, c in enumerate(".bhHDgsSrRywmkpo")}
@@ -707,15 +710,26 @@ def main():
         "heart":       (lambda: [HEART], "sprites"),
         "pause":       (lambda: [PAUSE], "sprites"),
         "logo_berry":  (lambda: [BIG_STRAWBERRY], "sprites"),
-        "tiles":       (lambda: tiles(), "tiles"),
-        "far_hills":   (lambda: [far_hills()], "tiles"),
-        "mid_hedge":   (lambda: [mid_hedge()], "tiles"),
     }
     for name, (make, sub) in jobs.items():
         if args.only and name not in args.only:
             continue
         path, w, h, n = save(name, make(), sub)
         print(f"{os.path.relpath(path, ROOT)}: {n} x {w}x{h}")
+
+    banked = {
+        # name: (make, subdir, bank). The sky has no image: GameScene draws it.
+        "clouds":     (lambda: [backgrounds.clouds()], "tiles", 7),
+        "far_hills":  (lambda: [backgrounds.far_hills()], "tiles", 8),
+        "near_hills": (lambda: [backgrounds.near_hills()], "tiles", 9),
+        "hedge":      (lambda: [backgrounds.hedge()], "tiles", 10),
+        "tiles":      (lambda: backgrounds.tiles(), "tiles", 11),
+    }
+    for name, (make, sub, bank) in banked.items():
+        if args.only and name not in args.only:
+            continue
+        path, w, h, n = common.save(name, make(), sub, bank)
+        print(f"{os.path.relpath(path, ROOT)}: {n} x {w}x{h} (bank {bank})")
 
 
 if __name__ == "__main__":

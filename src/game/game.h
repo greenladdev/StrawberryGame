@@ -85,6 +85,8 @@ public:
     void startRun();
     void setInvulnerable(int ticks) { _invuln = ticks; }
     int invulnTicks() const { return _invuln; }
+    // Jumps straight to a setting's palette (screenshots only).
+    void debugSetSetting(int s);
 
 private:
     void emit(GameEvent e);

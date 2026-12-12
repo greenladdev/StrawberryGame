@@ -14,14 +14,45 @@ namespace {
 using gfx::IndexStrip;
 
 // Bank-0 palette indices (see assets_src/README.md).
-constexpr uint8_t kSky = 0, kHorizon = 1, kRed = 8, kDarkRed = 9, kGold = 10, kWhite = 11,
-                  kOutline = 15;
+constexpr uint8_t kRed = 8, kDarkRed = 9, kGold = 10, kWhite = 11, kOutline = 15;
 
 // Logical layout.
 constexpr int kPlayfieldYL = gfx::kPlayfieldY / gfx::kScale;   // 16
 constexpr int kWorldTopY = kPlayfieldYL - 8;                   // logical y of world y 0
-constexpr int kFarHillsY = 44;
-constexpr int kHedgeY = 70;
+
+// Background layers (screen px): y position and parallax shift.
+constexpr int kCloudsY = gfx::kPlayfieldY + 8, kCloudsShift = 4;
+constexpr int kFarHillsY = 88, kFarHillsShift = 3;
+constexpr int kNearHillsY = 112, kNearHillsShift = 2;
+constexpr int kHedgeY = 140, kHedgeShift = 1;
+
+// Sky: bank-6 gradient, colours 1 (top) .. 8 (horizon) over the playfield's
+// 208 rows, with 4x4 ordered dithering between bands.
+constexpr int kSkyRows = gfx::kScreenH - gfx::kPlayfieldY;   // 208
+constexpr uint8_t kBayer[4][4] = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
+
+void skyRow(uint8_t* row, int y) {
+    if (y < gfx::kPlayfieldY) {   // title screen only
+        memset(row, gfx::bankIndex(6, 1), gfx::kScreenW);
+        return;
+    }
+    const int f16 = (y - gfx::kPlayfieldY) * 7 * 16 / (kSkyRows - 1);
+    const int b = f16 >> 4, t = f16 & 15;
+    if (t == 0) {
+        memset(row, gfx::bankIndex(6, 1 + (b < 7 ? b : 7)), gfx::kScreenW);
+        return;
+    }
+    // The pattern repeats every 4 px: build it once and store it as words (speed on the device).
+    uint8_t q[4];
+    for (int x = 0; x < 4; ++x) {
+        const int c = b + (t > kBayer[y & 3][x] ? 1 : 0);
+        q[x] = gfx::bankIndex(6, 1 + (c < 7 ? c : 7));
+    }
+    uint32_t w;
+    memcpy(&w, q, 4);
+    uint32_t* out = reinterpret_cast<uint32_t*>(row);
+    for (int i = 0; i < gfx::kScreenW / 4; ++i) out[i] = w;
+}
 
 // Logical -> screen pixels.
 constexpr int S(int v) { return v * gfx::kScale; }
@@ -97,24 +128,12 @@ void GameScene::drawWorld(IndexStrip& s, bool clipHud) {
     (void)clipHud;
     const int camS = _g.cameraScreenX();   // camera in screen px (half-step scrolling)
 
-    // Sky: plain, a dithered band, then the paler horizon (evaluated per logical pixel).
-    for (int y = s.y0; y < s.y0 + s.h; ++y) {
-        uint8_t* row = s.row(y);
-        const int ly = y / gfx::kScale;
-        if (ly < 40) {
-            memset(row, kSky, gfx::kScreenW);
-        } else if (ly < 48) {
-            for (int x = 0; x < gfx::kScreenW; ++x) {
-                const int lx = x / gfx::kScale;
-                row[x] = (((lx + ly) & 1) && ly >= 40 + ((lx * 7) & 3) * 2) ? kHorizon : kSky;
-            }
-        } else {
-            memset(row, kHorizon, gfx::kScreenW);
-        }
-    }
-
-    gfx::drawRepeatingLayer(s, assets::far_hills, S(kFarHillsY), gfx::layerScroll(camS, 2));
-    gfx::drawRepeatingLayer(s, assets::mid_hedge, S(kHedgeY), gfx::layerScroll(camS, 1));
+    // Back to front: sky, clouds, far hills, near hills, hedge.
+    for (int y = s.y0; y < s.y0 + s.h; ++y) skyRow(s.row(y), y);
+    gfx::drawRepeatingLayer(s, assets::clouds, kCloudsY, gfx::layerScroll(camS, kCloudsShift));
+    gfx::drawRepeatingLayer(s, assets::far_hills, kFarHillsY, gfx::layerScroll(camS, kFarHillsShift));
+    gfx::drawRepeatingLayer(s, assets::near_hills, kNearHillsY, gfx::layerScroll(camS, kNearHillsShift));
+    gfx::drawRepeatingLayer(s, assets::hedge, kHedgeY, gfx::layerScroll(camS, kHedgeShift));
 
     LevelTiles tiles(_g.level());
     gfx::drawTilemap(s, assets::tiles, tiles, WORLD_ROWS, camS, S(kWorldTopY));

@@ -128,7 +128,7 @@ at its own fraction of the camera speed.
 
 | Layer | Size | Notes |
 |---|---|---|
-| Sky | 16 × 208, stretched across the screen | Vertical gradient with ordered dithering |
+| Sky | Procedural, 208 rows | Bank 6 gradient with 4×4 ordered dithering, drawn per row (no image) to save frame time |
 | Clouds | 320 × 64 | Shaded puffs, slowest scroll |
 | Far hills | 320 × 80 | Rim light, dithered shade |
 | Near hills | 320 × 64 | New layer |
@@ -187,7 +187,7 @@ with `-DCYD_FPS_OVERLAY=1`.
 
 **If it's over budget,** apply these in order until it fits:
 
-1. Fill the sky as solid dithered bands per row instead of sampling an image.
+1. Fill the sky per row instead of sampling an image (done from the start).
 2. Skip sky rows that an opaque layer fully covers.
 3. Store and draw clouds at half horizontal resolution.
 4. Merge the near hills into the far hills layer.

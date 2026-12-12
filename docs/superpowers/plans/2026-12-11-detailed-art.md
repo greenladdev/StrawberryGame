@@ -40,7 +40,7 @@
 | `tools/test_png2c.py` | Create | Unit tests for `png2c.py` |
 | `tools/art/__init__.py` | Create | Package marker |
 | `tools/art/common.py` | Create | Palette loading, grid helpers, dithering, PNG saving |
-| `tools/art/backgrounds.py` | Create | Sky, clouds, far hills, near hills, hedge, ground tiles |
+| `tools/art/backgrounds.py` | Create | Clouds, far hills, near hills, hedge, ground tiles (the sky is drawn procedurally) |
 | `tools/art/objects.py` | Create | Pickups and hazards at 2× size |
 | `tools/art/mia.py` | Create | Mia, 32×48 × 15 frames |
 | `tools/make_placeholder_art.py` | Modify | Entry point; old generators kept for bank-0 UI images only |
@@ -1698,6 +1698,8 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 - Modify: `assets_src/palettes.json`
 - Create: `tools/art/backgrounds.py`
 
+> **Change (frame budget):** board measurements left less headroom than expected, so the sky is not an image. `GameScene` draws it per row from bank 6 (the same 8-colour gradient with 4×4 Bayer dithering), filling each row from a 4-pixel pattern. There is no `sky()`, `sky.png` or `sky` asset; bank 6 still holds the sky colours.
+
 - [ ] **Step 1: Add banks 6–11 to `assets_src/palettes.json`**
 
 Append these six entries to the `banks` array, after bank 0. Colour order per bank: sky 1–8 top → horizon; clouds 1–4 light → shadow; hills 1 rim, 2 light, 3 mid, 4 shade; hedge 1–5 dark → light; tiles 1–4 grass dark → light, 5–9 soil light → dark, 10–12 pebble light → dark, 13–15 platform wood light → dark.
@@ -1759,18 +1761,6 @@ import random
 from .common import blank, dith
 
 W = 320
-
-
-def sky():
-    """16 x 208 vertical gradient, colours 1 (top) .. 8 (horizon), dithered."""
-    h = 208
-    g = blank(16, h)
-    for y in range(h):
-        f = y / (h - 1) * 7
-        b, t = int(f), f - int(f)
-        for x in range(16):
-            g[y][x] = 1 + min(7, b + (1 if dith(x, y, t) else 0))
-    return g
 
 
 def _puff(g, cx, cy, r):
@@ -1939,7 +1929,6 @@ In `main()`, add a second job table for bank-tagged art and run it after the old
 ```python
     banked = {
         # name: (make, subdir, bank)
-        "sky":        (lambda: [backgrounds.sky()], "tiles", 6),
         "clouds":     (lambda: [backgrounds.clouds()], "tiles", 7),
         "far_hills":  (lambda: [backgrounds.far_hills()], "tiles", 8),
         "near_hills": (lambda: [backgrounds.near_hills()], "tiles", 9),
@@ -1953,8 +1942,8 @@ In `main()`, add a second job table for bank-tagged art and run it after the old
         print(f"{os.path.relpath(path, ROOT)}: {n} x {w}x{h} (bank {bank})")
 ```
 
-Then run: `python3 tools/make_placeholder_art.py --only sky clouds far_hills near_hills hedge tiles && git rm -q assets_src/tiles/mid_hedge.png`
-Expected: six lines such as `assets_src/tiles/sky.png: 1 x 16x208 (bank 6)` and `assets_src/tiles/tiles.png: 10 x 32x32 (bank 11)`.
+Then run: `python3 tools/make_placeholder_art.py --only clouds far_hills near_hills hedge tiles && git rm -q assets_src/tiles/mid_hedge.png`
+Expected: five lines such as `assets_src/tiles/clouds.png: 1 x 320x64 (bank 7)` and `assets_src/tiles/tiles.png: 10 x 32x32 (bank 11)`.
 
 - [ ] **Step 4: Register the layers in `assets_src/assets.json`**
 
@@ -1962,7 +1951,6 @@ Replace the `tiles`, `far_hills` and `mid_hedge` entries with:
 
 ```json
     {"name": "tiles",       "file": "tiles/tiles.png",        "frame_w": 32,  "frame_h": 32,  "bank": 11},
-    {"name": "sky",         "file": "tiles/sky.png",          "frame_w": 16,  "frame_h": 208, "bank": 6},
     {"name": "clouds",      "file": "tiles/clouds.png",       "frame_w": 320, "frame_h": 64,  "bank": 7},
     {"name": "far_hills",   "file": "tiles/far_hills.png",    "frame_w": 320, "frame_h": 80,  "bank": 8},
     {"name": "near_hills",  "file": "tiles/near_hills.png",   "frame_w": 320, "frame_h": 64,  "bank": 9},
@@ -1974,7 +1962,7 @@ Replace the `tiles`, `far_hills` and `mid_hedge` entries with:
 - [ ] **Step 5: Run png2c**
 
 Run: `python3 tools/png2c.py`
-Expected: `png2c: 22 images, ... bytes, 4 palettes` and no error.
+Expected: `png2c: 21 images, ... bytes, 4 palettes` and no error.
 
 ### Task 8: Draw the five layers and add per-setting screenshots
 
@@ -2041,8 +2029,9 @@ constexpr int kCloudsY = gfx::kPlayfieldY + 8, kCloudsShift = 4;
 constexpr int kFarHillsY = 88, kFarHillsShift = 3;
 constexpr int kNearHillsY = 112, kNearHillsShift = 2;
 constexpr int kHedgeY = 140, kHedgeShift = 1;
-constexpr uint8_t kSkyTop = gfx::bankIndex(6, 1);
 ```
+
+Add a `skyRow(row, y)` helper: rows above `kPlayfieldY` (title only) are bank-6 colour 1; below, `f16 = (y - kPlayfieldY) * 7 * 16 / 207`, `b = f16 >> 4`, `t = f16 & 15`, and pixel colour is `bankIndex(6, 1 + min(7, b + (t > kBayer[y & 3][x & 3])))`. The pattern repeats every 4 px, so build the 4 bytes once per row and store them as 32-bit words (speed on the device).
 
 Change the bank-0 constant line to:
 
@@ -2054,8 +2043,7 @@ In `drawWorld`, replace everything from the `// Sky:` comment to the second `dra
 
 ```cpp
     // Back to front: sky, clouds, far hills, near hills, hedge.
-    if (s.y0 < gfx::kPlayfieldY) gfx::fillRect(s, 0, 0, gfx::kScreenW, gfx::kPlayfieldY, kSkyTop);   // title only
-    gfx::drawRepeatingLayer(s, assets::sky, gfx::kPlayfieldY, 0);
+    for (int y = s.y0; y < s.y0 + s.h; ++y) skyRow(s.row(y), y);
     gfx::drawRepeatingLayer(s, assets::clouds, kCloudsY, gfx::layerScroll(camS, kCloudsShift));
     gfx::drawRepeatingLayer(s, assets::far_hills, kFarHillsY, gfx::layerScroll(camS, kFarHillsShift));
     gfx::drawRepeatingLayer(s, assets::near_hills, kNearHillsY, gfx::layerScroll(camS, kNearHillsShift));
@@ -2147,7 +2135,7 @@ Colour roles, used by the grids in Tasks 10 and 11:
 - [ ] **Step 2: Check the palettes still build**
 
 Run: `python3 tools/png2c.py`
-Expected: `png2c: 22 images, ...` and no error.
+Expected: `png2c: 21 images, ...` and no error.
 
 ### Task 10: Pickups and hazards at 2× size
 
@@ -2405,7 +2393,7 @@ Replace the `## Palettes (palettes.json)` and `## Image rules` sections (through
 - Art is drawn at screen resolution, 320×240. Each image uses at most 16 colours and names a palette bank in `assets.json`; colour 0 is transparent.
 - The bank table from the spec (banks 0–11, 12–15 spare) with each bank's colour roles (the table from Task 9, plus banks 6–11 from Task 7 Step 1).
 - Banks with `settings` are recoloured per setting; banks with `all` look the same everywhere.
-- The image table with the new sizes: Mia 32×48 × 15, pickups 16×16, slug/beetle/dragonfly 32×16, bird/bee 32×24, bramble/vine 32×32, puddle 32×12, tiles 32×32 × 10, sky 16×208, clouds 320×64, far hills 320×80, near hills 320×64, hedge 320×48, and the bank-0 images (heart, pause, logo strawberry) still drawn at their old size with `"scale": 2`.
+- The image table with the new sizes: Mia 32×48 × 15, pickups 16×16, slug/beetle/dragonfly 32×16, bird/bee 32×24, bramble/vine 32×32, puddle 32×12, tiles 32×32 × 10, clouds 320×64, far hills 320×80, near hills 320×64, hedge 320×48, and the bank-0 images (heart, pause, logo strawberry) still drawn at their old size with `"scale": 2`.
 - Mia's frame table (unchanged frame meanings) and the hurtbox note, now "the left 8 columns".
 - To repaint a file: open it in Aseprite in Indexed mode; the PNG already has the bank's garden colours; use only indices 0–15; keep the canvas size.
 - The art generator: `python3 tools/make_placeholder_art.py --only <names>`; hand-edited files must be left out of `--only`.
@@ -2444,7 +2432,7 @@ Ask the user to enable `-DCYD_FPS_OVERLAY=1` locally (not committed), run `pio r
 - [ ] **Step 3: If the worst frame is 28 ms or more**
 
 Apply the spec's fallbacks one at a time, re-measuring after each, and commit each separately:
-1. Sky as solid dithered bands: in `drawWorld`, replace the `assets::sky` layer with a per-row fill that picks colour `1 + (y - kPlayfieldY) * 8 / 208` of bank 6 and dithers the band boundary with `(x + y) & 1`.
+1. Sky as a per-row fill: already done in Task 8 (procedural sky).
 2. Skip sky rows fully covered by the hedge: only draw the sky for `y < kHedgeY + 40`.
 3. Clouds at half horizontal resolution: store `clouds.png` at 160×64 and add a `drawRepeatingLayerHalf()` in `image.cpp` that writes each source pixel to two adjacent screen pixels.
 4. Merge the near hills into the far hills image and drop the `near_hills` layer.

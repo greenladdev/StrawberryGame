@@ -120,9 +120,29 @@ void test_hud_only_redrawn_when_changed() {
     TEST_ASSERT_EQUAL(gfx::kPanelH - gfx::kHudH, cap.rowsPushed);
 }
 
+// One play screenshot per setting, for reviewing backgrounds without the board.
+void test_render_each_setting() {
+    static const char* const kNames[] = {"6_setting_garden", "7_setting_field",
+                                         "8_setting_greenhouse", "9_setting_sunset"};
+    for (int st = 0; st < assets::kSettingCount; ++st) {
+        MemoryStore store;
+        Game g(ga(), store, seed);
+        GameScene sc(g);
+        gfx::Renderer r(cap);
+        g.begin(false);
+        g.startRun();
+        for (int i = 0; i < 90; ++i) { g.setInvulnerable(2); g.update(InputFrame{}); }
+        g.setInvulnerable(0);   // otherwise Mia may be in a blink-off frame
+        g.debugSetSetting(st);
+        shot(r, sc, kNames[st]);
+        TEST_ASSERT_EQUAL_MEMORY(assets::kSettingPalettes[st].c, g.palette().c, sizeof(gfx::Palette));
+    }
+}
+
 int main(int, char**) {
     UNITY_BEGIN();
     RUN_TEST(test_render_all_screens);
     RUN_TEST(test_hud_only_redrawn_when_changed);
+    RUN_TEST(test_render_each_setting);
     return UNITY_END();
 }

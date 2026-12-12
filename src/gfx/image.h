@@ -27,7 +27,7 @@ struct Image4 {
 // Index buffer for one horizontal strip of the screen: one byte per pixel,
 // bank * 16 + colour.
 struct IndexStrip {
-    uint8_t px[kScreenW * kMaxStripRows];
+    alignas(4) uint8_t px[kScreenW * kMaxStripRows];   // rows are word-aligned (320 bytes)
     int y0 = 0;   // screen y of the first row
     int h = 0;    // rows in this strip
 
