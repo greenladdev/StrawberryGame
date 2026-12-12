@@ -13,31 +13,21 @@ using namespace gfx;
 void setUp() {}
 void tearDown() {}
 
-// ---- 2x2 expansion --------------------------------------------------------
-void test_single_logical_pixel_becomes_2x2_block() {
-    static uint8_t idx[kLogicalW * 6];
-    memset(idx, 0, sizeof idx);
-    idx[5 * kLogicalW + 10] = 3;   // logical (10, 5) within a 6-row strip
-    Palette p{};
-    p.c[3] = rgb565(255, 0, 0);
-    static uint16_t out[kPanelW * 12];
-    expandStrip(idx, 6, toPanelPalette(p), out);
-
-    int changed = 0;
-    for (int y = 0; y < 12; ++y)
-        for (int x = 0; x < kPanelW; ++x)
-            if (out[y * kPanelW + x] != 0) {
-                ++changed;
-                TEST_ASSERT_TRUE(x == 20 || x == 21);
-                TEST_ASSERT_TRUE(y == 10 || y == 11);
-                TEST_ASSERT_EQUAL_HEX16(swap16(rgb565(255, 0, 0)), out[y * kPanelW + x]);
-            }
-    TEST_ASSERT_EQUAL(4, changed);
+// ---- 1:1 expansion through 256 colours ----------------------------------------
+void test_expand_maps_every_index_one_to_one() {
+    static uint8_t idx[kScreenW * 2];
+    for (int i = 0; i < kScreenW * 2; ++i) idx[i] = (uint8_t)i;   // 0..255, 0..63 again
+    static Palette p{};
+    for (int i = 0; i < kPaletteSize; ++i) p.c[i] = (uint16_t)(0x1000 + i);
+    static uint16_t out[kScreenW * 2];
+    expandStrip(idx, 2, toPanelPalette(p), out);
+    TEST_ASSERT_EQUAL_HEX16(swap16(0x1000), out[0]);
+    TEST_ASSERT_EQUAL_HEX16(swap16(0x1000 + 255), out[255]);
+    TEST_ASSERT_EQUAL_HEX16(swap16(0x1000 + 0x40), out[kScreenW + 0]);   // index 320 & 0xFF = 64
 }
 
 // ---- parallax ----------------------------------------------------------------
 void test_parallax_ratios() {
-    // Camera moves 8 px: tilemap 8, mid 4, far 2, sky 0.
     TEST_ASSERT_EQUAL(8, layerScroll(8, 0) - layerScroll(0, 0));
     TEST_ASSERT_EQUAL(4, layerScroll(8, 1) - layerScroll(0, 1));
     TEST_ASSERT_EQUAL(2, layerScroll(8, 2) - layerScroll(0, 2));
@@ -50,82 +40,113 @@ void test_palette_blend_endpoints() {
     TEST_ASSERT_EQUAL_HEX16(b, blend565(a, b, 256));
 }
 
-void test_palette_fade_reaches_target_exactly() {
-    Palette a{}, b{};
+void test_palette_fade_reaches_target_exactly_in_all_256_entries() {
+    static Palette a{}, b{};
     for (int i = 0; i < kPaletteSize; ++i) { a.c[i] = rgb565(0, 0, 0); b.c[i] = rgb565(255, 128, 64); }
     PaletteFader f;
     f.set(a);
     f.fadeTo(b, 30);
     for (int i = 0; i < 15; ++i) f.tick();
     TEST_ASSERT_TRUE(f.fading());
-    TEST_ASSERT_NOT_EQUAL(a.c[0], f.current().c[0]);
-    TEST_ASSERT_NOT_EQUAL(b.c[0], f.current().c[0]);
+    TEST_ASSERT_NOT_EQUAL(a.c[255], f.current().c[255]);
+    TEST_ASSERT_NOT_EQUAL(b.c[255], f.current().c[255]);
     for (int i = 0; i < 15; ++i) f.tick();
     TEST_ASSERT_FALSE(f.fading());
     TEST_ASSERT_EQUAL_MEMORY(b.c, f.current().c, sizeof b.c);
 }
 
-void test_mia_colours_preserved() {
-    Palette setting{}, mia{};
-    for (int i = 0; i < kPaletteSize; ++i) { setting.c[i] = 0x1111; mia.c[i] = 0x2222; }
-    Palette p = withMiaColours(setting, mia);
-    for (int i = 0; i < kMiaFirstIndex; ++i) TEST_ASSERT_EQUAL_HEX16(0x1111, p.c[i]);
-    for (int i = kMiaFirstIndex; i < kPaletteSize; ++i) TEST_ASSERT_EQUAL_HEX16(0x2222, p.c[i]);
+void test_bank_index() {
+    TEST_ASSERT_EQUAL(0x00, bankIndex(0, 0));
+    TEST_ASSERT_EQUAL(0x1F, bankIndex(1, 15));
+    TEST_ASSERT_EQUAL(0xB3, bankIndex(11, 3));
 }
 
 // ---- sprite blit ---------------------------------------------------------------
 static const uint8_t kSprite2x2[] = {0x10, 0x23};   // row0: 1,0  row1: 2,3
-void test_sprite_transparency_flip_and_clip() {
-    Image4 img{2, 2, 1, kSprite2x2};
-    IndexStrip s;
+void test_sprite_writes_bank_skips_zero_flips_and_clips() {
+    Image4 img{2, 2, 1, 5, kSprite2x2};   // bank 5
+    static IndexStrip s;
     s.y0 = 10; s.h = 4;
     fillRows(s, 10, 4, 9);
     drawSprite(s, img, 0, 0, 10);
-    TEST_ASSERT_EQUAL(1, s.row(10)[0]);
-    TEST_ASSERT_EQUAL(9, s.row(10)[1]);   // index 0 is transparent
-    TEST_ASSERT_EQUAL(3, s.row(11)[1]);
+    TEST_ASSERT_EQUAL(0x51, s.row(10)[0]);
+    TEST_ASSERT_EQUAL(9, s.row(10)[1]);    // colour 0 is transparent
+    TEST_ASSERT_EQUAL(0x53, s.row(11)[1]);
     drawSprite(s, img, 0, 4, 10, /*flip=*/true);
     TEST_ASSERT_EQUAL(9, s.row(10)[4]);
-    TEST_ASSERT_EQUAL(1, s.row(10)[5]);
-    // Clipped above/left: only row 1, col 1 lands at (0, 10).
-    drawSprite(s, img, 0, -1, 9);
-    TEST_ASSERT_EQUAL(3, s.row(10)[0]);
+    TEST_ASSERT_EQUAL(0x51, s.row(10)[5]);
+    drawSprite(s, img, 0, -1, 9);          // clipped above and left
+    TEST_ASSERT_EQUAL(0x53, s.row(10)[0]);
+    drawSprite(s, img, 0, kScreenW - 1, 10);   // clipped right
+    TEST_ASSERT_EQUAL(0x51, s.row(10)[kScreenW - 1]);
+}
+
+void test_strip_is_full_screen_width() {
+    static IndexStrip s;
+    s.y0 = 0; s.h = 1;
+    fillRows(s, 0, 1, 0);
+    fillRect(s, kScreenW - 3, 0, 10, 1, 7);   // clipped at the right edge
+    TEST_ASSERT_EQUAL(7, s.row(0)[kScreenW - 1]);
+    TEST_ASSERT_EQUAL(0, s.row(0)[kScreenW - 4]);
+}
+
+static const uint8_t kLayer4x1[] = {0x12, 0x03};   // 1,2,0,3
+void test_repeating_layer_wraps_and_uses_bank() {
+    Image4 img{4, 1, 1, 7, kLayer4x1};
+    static IndexStrip s;
+    s.y0 = 0; s.h = 1;
+    fillRows(s, 0, 1, 9);
+    drawRepeatingLayer(s, img, 0, 1);   // starts at source x 1
+    TEST_ASSERT_EQUAL(0x72, s.row(0)[0]);
+    TEST_ASSERT_EQUAL(9, s.row(0)[1]);     // transparent
+    TEST_ASSERT_EQUAL(0x73, s.row(0)[2]);
+    TEST_ASSERT_EQUAL(0x71, s.row(0)[3]);  // wrapped
 }
 
 // ---- tilemap -----------------------------------------------------------------
-static uint8_t kTiles[2 * 128];   // tile 0 unused, tile 1 solid index 5
+static uint8_t kTiles[2 * 128];   // tile 0 unused, tile 1 solid colour 5
 struct Ground : TileSource {
     uint8_t tileAt(int col, int row) const override { return (row == 1 && col % 2 == 0) ? 1 : 0; }
 };
-void test_tilemap_scrolls_by_camera() {
+void test_tilemap_uses_tile_image_size_and_scrolls() {
     memset(kTiles + 128, 0x55, 128);
-    Image4 tiles{16, 16, 2, kTiles};
+    Image4 tiles{16, 16, 2, 0, kTiles};
     Ground g;
-    IndexStrip s;
+    static IndexStrip s;
     s.y0 = 16; s.h = 16;
     fillRows(s, 16, 16, 0);
-    drawTilemap(s, tiles, g, 2, /*cameraX=*/8, /*worldTopY=*/0);   // row 1 at y 16
-    TEST_ASSERT_EQUAL(5, s.row(16)[0]);    // col 0 covers x -8..7
+    drawTilemap(s, tiles, g, 2, /*cameraX=*/8, /*worldTopY=*/0);
+    TEST_ASSERT_EQUAL(5, s.row(16)[0]);
     TEST_ASSERT_EQUAL(5, s.row(16)[7]);
-    TEST_ASSERT_EQUAL(0, s.row(16)[8]);    // col 1 empty
-    TEST_ASSERT_EQUAL(5, s.row(16)[24]);   // col 2
+    TEST_ASSERT_EQUAL(0, s.row(16)[8]);
+    TEST_ASSERT_EQUAL(5, s.row(16)[24]);
+    TEST_ASSERT_EQUAL(5, s.row(16)[kScreenW - 8]);   // tiles reach the right edge of a 320 strip
 }
 
 // ---- font --------------------------------------------------------------------
 void test_text_width_and_draw() {
     TEST_ASSERT_EQUAL(4 * 3 - 1, textWidth("ABC"));
-    IndexStrip s;
+    static IndexStrip s;
     s.y0 = 0; s.h = 8;
     fillRows(s, 0, 8, 0);
     drawText(s, 0, 0, "1", 7);
-    TEST_ASSERT_EQUAL(7, s.row(0)[1]);   // '1' top row: .#.
+    TEST_ASSERT_EQUAL(7, s.row(0)[1]);
     TEST_ASSERT_EQUAL(0, s.row(0)[0]);
-    TEST_ASSERT_EQUAL(7, s.row(4)[0]);   // bottom row: ###
+    TEST_ASSERT_EQUAL(7, s.row(4)[0]);
+}
+
+void test_text_shadow_offset_is_one_logical_pixel() {
+    static IndexStrip s;
+    s.y0 = 0; s.h = 16;
+    fillRows(s, 0, 16, 0);
+    drawTextShadow(s, 0, 0, ".", 7, 3, 2);   // '.' = one block at row 4, col 1
+    TEST_ASSERT_EQUAL(7, s.row(8)[2]);
+    TEST_ASSERT_EQUAL(3, s.row(8 + kScale + 1)[2 + kScale + 1]);
 }
 
 // ---- renderer --------------------------------------------------------------------
 struct FakePresenter : Presenter {
-    uint16_t bufs[2][kPanelW * 2 * kMaxStripRows];
+    uint16_t bufs[2][kPanelW * kMaxStripRows];
     int pushes = 0, panelRows = 0;
     uint16_t* buffer(int i) override { return bufs[i]; }
     void push(int y, int rows, int) override { ++pushes; panelRows += rows; (void)y; }
@@ -139,15 +160,15 @@ struct FlatScene : Scene {
 };
 void test_renderer_skips_clean_hud() {
     static FakePresenter fp;
-    Renderer r(fp);
-    FlatScene sc;
-    r.renderFrame(sc);   // first frame always draws HUD
+    static Renderer r(fp);
+    static FlatScene sc;
+    r.renderFrame(sc);
     TEST_ASSERT_EQUAL(1 + kPlayfieldStrips, r.lastStripCount());
     TEST_ASSERT_EQUAL(kPanelH, fp.panelRows);
     fp.panelRows = 0;
     r.renderFrame(sc);
     TEST_ASSERT_EQUAL(kPlayfieldStrips, r.lastStripCount());
-    TEST_ASSERT_EQUAL(kPanelH - kHudH * kScale, fp.panelRows);
+    TEST_ASSERT_EQUAL(kPanelH - kHudH, fp.panelRows);
     sc.dirty = true;
     r.renderFrame(sc);
     TEST_ASSERT_EQUAL(1 + kPlayfieldStrips, r.lastStripCount());
@@ -156,18 +177,22 @@ void test_renderer_skips_clean_hud() {
 void test_renderer_memory_budget() {
     const int total = Renderer::kIndexBytes + 2 * Renderer::kPanelBufferBytes;
     TEST_ASSERT_LESS_OR_EQUAL(64 * 1024, total);
+    TEST_ASSERT_EQUAL(kPanelW * kMaxStripRows * 2, Renderer::kPanelBufferBytes);   // unchanged on device
 }
 
 int main(int, char**) {
     UNITY_BEGIN();
-    RUN_TEST(test_single_logical_pixel_becomes_2x2_block);
+    RUN_TEST(test_expand_maps_every_index_one_to_one);
     RUN_TEST(test_parallax_ratios);
     RUN_TEST(test_palette_blend_endpoints);
-    RUN_TEST(test_palette_fade_reaches_target_exactly);
-    RUN_TEST(test_mia_colours_preserved);
-    RUN_TEST(test_sprite_transparency_flip_and_clip);
-    RUN_TEST(test_tilemap_scrolls_by_camera);
+    RUN_TEST(test_palette_fade_reaches_target_exactly_in_all_256_entries);
+    RUN_TEST(test_bank_index);
+    RUN_TEST(test_sprite_writes_bank_skips_zero_flips_and_clips);
+    RUN_TEST(test_strip_is_full_screen_width);
+    RUN_TEST(test_repeating_layer_wraps_and_uses_bank);
+    RUN_TEST(test_tilemap_uses_tile_image_size_and_scrolls);
     RUN_TEST(test_text_width_and_draw);
+    RUN_TEST(test_text_shadow_offset_is_one_logical_pixel);
     RUN_TEST(test_renderer_skips_clean_hud);
     RUN_TEST(test_renderer_memory_budget);
     return UNITY_END();

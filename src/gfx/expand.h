@@ -12,8 +12,7 @@ struct PanelPalette {
 };
 PanelPalette toPanelPalette(const Palette& p);
 
-// Expands `rows` logical rows of 160 indices into a 320 x (2*rows) panel
-// buffer, doubling every pixel horizontally and vertically.
+// Maps `rows` screen rows of 320 strip indices to panel pixels, one to one.
 void expandStrip(const uint8_t* idx, int rows, const PanelPalette& pal, uint16_t* out);
 
 }  // namespace gfx

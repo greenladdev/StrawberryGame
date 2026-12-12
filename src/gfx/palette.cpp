@@ -19,12 +19,6 @@ Palette blendPalettes(const Palette& a, const Palette& b, int t) {
     return out;
 }
 
-Palette withMiaColours(const Palette& setting, const Palette& mia) {
-    Palette out = setting;
-    for (int i = kMiaFirstIndex; i < kPaletteSize; ++i) out.c[i] = mia.c[i];
-    return out;
-}
-
 void PaletteFader::set(const Palette& p) {
     _from = _to = _current = p;
     _duration = _elapsed = 0;

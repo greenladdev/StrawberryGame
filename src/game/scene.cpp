@@ -13,18 +13,35 @@ namespace {
 
 using gfx::IndexStrip;
 
-// Palette indices (see assets_src/README.md).
+// Bank-0 palette indices (see assets_src/README.md).
 constexpr uint8_t kSky = 0, kHorizon = 1, kRed = 8, kDarkRed = 9, kGold = 10, kWhite = 11,
-                  kOutline = 15, kLeaf = 5, kSoil = 6;
+                  kOutline = 15;
 
-constexpr int kWorldTopY = gfx::kPlayfieldY - 8;   // screen y of world y 0
+// Logical layout.
+constexpr int kPlayfieldYL = gfx::kPlayfieldY / gfx::kScale;   // 16
+constexpr int kWorldTopY = kPlayfieldYL - 8;                   // logical y of world y 0
 constexpr int kFarHillsY = 44;
 constexpr int kHedgeY = 70;
 
+// Logical -> screen pixels.
+constexpr int S(int v) { return v * gfx::kScale; }
+
+void rectL(IndexStrip& s, int x, int y, int w, int h, uint8_t c) {
+    gfx::fillRect(s, S(x), S(y), S(w), S(h), c);
+}
+void spriteL(IndexStrip& s, const gfx::Image4& img, int frame, int x, int y) {
+    gfx::drawSprite(s, img, frame, S(x), S(y));
+}
+void textL(IndexStrip& s, int x, int y, const char* t, uint8_t c, int scale = 1) {
+    gfx::drawText(s, S(x), S(y), t, c, S(scale));
+}
+void textShadowL(IndexStrip& s, int x, int y, const char* t, uint8_t c, uint8_t sh, int scale = 1) {
+    gfx::drawTextShadow(s, S(x), S(y), t, c, sh, S(scale));
+}
 void centredText(IndexStrip& s, int y, const char* t, uint8_t c, int scale = 1, int shadow = -1) {
     const int x = (gfx::kLogicalW - gfx::textWidth(t, scale)) / 2;
-    if (shadow >= 0) gfx::drawTextShadow(s, x, y, t, c, (uint8_t)shadow, scale);
-    else gfx::drawText(s, x, y, t, c, scale);
+    if (shadow >= 0) textShadowL(s, x, y, t, c, (uint8_t)shadow, scale);
+    else textL(s, x, y, t, c, scale);
 }
 
 class LevelTiles : public gfx::TileSource {
@@ -79,51 +96,56 @@ void GameScene::drawStrip(IndexStrip& s) {
 void GameScene::drawWorld(IndexStrip& s, bool clipHud) {
     (void)clipHud;
     const int cam = _g.cameraX();
+    const int camS = S(cam);   // camera in screen px
 
-    // Sky: plain, a dithered band, then the paler horizon.
+    // Sky: plain, a dithered band, then the paler horizon (evaluated per logical pixel).
     for (int y = s.y0; y < s.y0 + s.h; ++y) {
         uint8_t* row = s.row(y);
-        if (y < 40) {
-            memset(row, kSky, gfx::kLogicalW);
-        } else if (y < 48) {
-            for (int x = 0; x < gfx::kLogicalW; ++x)
-                row[x] = (((x + y) & 1) && y >= 40 + ((x * 7) & 3) * 2) ? kHorizon : kSky;
+        const int ly = y / gfx::kScale;
+        if (ly < 40) {
+            memset(row, kSky, gfx::kScreenW);
+        } else if (ly < 48) {
+            for (int x = 0; x < gfx::kScreenW; ++x) {
+                const int lx = x / gfx::kScale;
+                row[x] = (((lx + ly) & 1) && ly >= 40 + ((lx * 7) & 3) * 2) ? kHorizon : kSky;
+            }
         } else {
-            memset(row, kHorizon, gfx::kLogicalW);
+            memset(row, kHorizon, gfx::kScreenW);
         }
     }
 
-    gfx::drawRepeatingLayer(s, assets::far_hills, kFarHillsY, gfx::layerScroll(cam, 2));
-    gfx::drawRepeatingLayer(s, assets::mid_hedge, kHedgeY, gfx::layerScroll(cam, 1));
+    gfx::drawRepeatingLayer(s, assets::far_hills, S(kFarHillsY), S(gfx::layerScroll(cam, 2)));
+    gfx::drawRepeatingLayer(s, assets::mid_hedge, S(kHedgeY), S(gfx::layerScroll(cam, 1)));
 
     LevelTiles tiles(_g.level());
-    gfx::drawTilemap(s, assets::tiles, tiles, WORLD_ROWS, cam, kWorldTopY);
+    gfx::drawTilemap(s, assets::tiles, tiles, WORLD_ROWS, camS, S(kWorldTopY));
 
-    // Entities.
+    // Entities (positions in logical px, drawn in screen px).
     const EntityPool& pool = _g.entities();
     for (int i = 0; i < EntityPool::kSize; ++i) {
         const Entity& e = pool[i];
         if (!e.active()) continue;
-        const int x = e.x - cam, y = e.y + kWorldTopY;
+        const int x = S(e.x) - camS, y = S(e.y + kWorldTopY);
         switch (e.type) {
         case EntityType::Seed: gfx::drawSprite(s, assets::seed, 0, x, y); break;
         case EntityType::Strawberry:
-            gfx::drawSprite(s, assets::strawberry, 0, x, y + (((_g.tick() + e.col * 5) >> 3) & 1));
+            gfx::drawSprite(s, assets::strawberry, 0, x, y + S(((_g.tick() + e.col * 5) >> 3) & 1));
             break;
         case EntityType::Golden:
-            gfx::drawSprite(s, assets::golden, 0, x, y + (((_g.tick() + e.col * 5) >> 3) & 1));
+            gfx::drawSprite(s, assets::golden, 0, x, y + S(((_g.tick() + e.col * 5) >> 3) & 1));
             break;
         case EntityType::Slug: gfx::drawSprite(s, assets::slug, (e.age >> 3) & 1, x, y); break;
         case EntityType::Bird:
-            gfx::drawSprite(s, assets::bird, (_g.tick() / 5) & 1, x, y + birdBob(_g.tick()));
+            gfx::drawSprite(s, assets::bird, (_g.tick() / 5) & 1, x, y + S(birdBob(_g.tick())));
             break;
         case EntityType::Bramble: gfx::drawSprite(s, assets::bramble, 0, x, y); break;
         case EntityType::Puddle: gfx::drawSprite(s, assets::puddle, 0, x, y); break;
         case EntityType::Vine: {
             // Tip (frame 1) with stem segments (frame 0) stacked up off the top.
-            const int sway = ((_g.tick() + e.col * 7) >> 4) & 1;
+            const int sway = S(((_g.tick() + e.col * 7) >> 4) & 1);
+            const int seg = assets::vine.h;
             gfx::drawSprite(s, assets::vine, 1, x + sway, y);
-            for (int sy = y - 16; sy > gfx::kPlayfieldY - 16; sy -= 16)
+            for (int sy = y - seg; sy > gfx::kPlayfieldY - seg; sy -= seg)
                 gfx::drawSprite(s, assets::vine, 0, x, sy);
             break;
         }
@@ -145,7 +167,7 @@ void GameScene::drawWorld(IndexStrip& s, bool clipHud) {
 
     // Mia.
     if (_g.miaVisible()) {
-        gfx::drawSprite(s, assets::mia, _g.miaFrame(), MIA_SCREEN_X, _g.player().top() + kWorldTopY);
+        spriteL(s, assets::mia, _g.miaFrame(), MIA_SCREEN_X, _g.player().top() + kWorldTopY);
     }
 }
 
@@ -153,34 +175,33 @@ void GameScene::drawHud(IndexStrip& s) {
     gfx::fillRows(s, s.y0, s.h, kOutline);
     char buf[16];
     snprintf(buf, sizeof buf, "%lu", (unsigned long)_g.score().total());
-    gfx::drawText(s, 3, 5, buf, kWhite);
+    textL(s, 3, 5, buf, kWhite);
     for (int i = 0; i < kStartLives; ++i) {
-        if (i < _g.lives()) gfx::drawSprite(s, assets::heart, 0, 48 + i * 9, 4);
-        else gfx::fillRect(s, 50 + i * 9, 7, 4, 2, kDarkRed);   // empty heart slot
+        if (i < _g.lives()) spriteL(s, assets::heart, 0, 48 + i * 9, 4);
+        else rectL(s, 50 + i * 9, 7, 4, 2, kDarkRed);   // empty heart slot
     }
     snprintf(buf, sizeof buf, "%dM", _g.score().metres());
-    gfx::drawText(s, 92, 5, buf, kGold);
-    if (_g.state() == GameState::Playing) gfx::drawSprite(s, assets::pause_icon, 0, 148, 4);
+    textL(s, 92, 5, buf, kGold);
+    if (_g.state() == GameState::Playing) spriteL(s, assets::pause_icon, 0, 148, 4);
 }
 
 void GameScene::drawButton(IndexStrip& s, const Rect& r, const char* label) {
-    gfx::fillRect(s, r.x, r.y, r.w, r.h, kOutline);
-    gfx::fillRect(s, r.x + 1, r.y + 1, r.w - 2, r.h - 2, kRed);
-    gfx::fillRect(s, r.x + 1, r.y + r.h - 3, r.w - 2, 2, kDarkRed);   // bevel
+    rectL(s, r.x, r.y, r.w, r.h, kOutline);
+    rectL(s, r.x + 1, r.y + 1, r.w - 2, r.h - 2, kRed);
+    rectL(s, r.x + 1, r.y + r.h - 3, r.w - 2, 2, kDarkRed);   // bevel
     const int tx = r.x + (r.w - gfx::textWidth(label)) / 2;
-    gfx::drawTextShadow(s, tx, r.y + (r.h - 6) / 2, label, kWhite, kDarkRed);
+    textShadowL(s, tx, r.y + (r.h - 6) / 2, label, kWhite, kDarkRed);
 }
 
 void GameScene::drawPanel(IndexStrip& s, int x, int y, int w, int h) {
-    gfx::fillRect(s, x, y, w, h, kOutline);
-    gfx::fillRect(s, x + 1, y + 1, w - 2, h - 2, kWhite);
-    gfx::fillRect(s, x + 2, y + 2, w - 4, h - 4, kOutline);
+    rectL(s, x, y, w, h, kOutline);
+    rectL(s, x + 1, y + 1, w - 2, h - 2, kWhite);
+    rectL(s, x + 2, y + 2, w - 4, h - 4, kOutline);
 }
 
 void GameScene::drawTitle(IndexStrip& s) {
-    // Logo.
-    gfx::drawSprite(s, assets::logo_berry, 0, 30, 6);
-    gfx::drawSprite(s, assets::logo_berry, 0, 114, 6);
+    spriteL(s, assets::logo_berry, 0, 30, 6);
+    spriteL(s, assets::logo_berry, 0, 114, 6);
     centredText(s, 6, "MIA'S", kRed, 3, kOutline);
     centredText(s, 26, "STRAWBERRY ADVENTURE", kWhite, 1, kOutline);
     char buf[24];
@@ -188,7 +209,6 @@ void GameScene::drawTitle(IndexStrip& s) {
     centredText(s, 36, buf, kGold, 1, kOutline);
     drawButton(s, kStartButton, "START");
     drawButton(s, kMuteButton, _g.muted() ? "MUTE" : "SND");
-    // Control hint on the soil.
     centredText(s, 103, "TAP = JUMP", kWhite, 1, kOutline);
     centredText(s, 111, "HOLD BOTTOM-LEFT = SLIDE", kWhite, 1, kOutline);
 }
@@ -197,11 +217,11 @@ void GameScene::drawSlideHint(IndexStrip& s) {
     // Faint dotted outline of the slide zone during the first run.
     const Rect& z = kSlideZone;
     for (int x = z.x; x < z.x + z.w; x += 4) {
-        gfx::fillRect(s, x, z.y, 1, 1, kWhite);
-        gfx::fillRect(s, x, z.y + z.h - 1, 1, 1, kWhite);
+        rectL(s, x, z.y, 1, 1, kWhite);
+        rectL(s, x, z.y + z.h - 1, 1, 1, kWhite);
     }
-    for (int y = z.y; y < z.y + z.h; y += 4) gfx::fillRect(s, z.x + z.w - 1, y, 1, 1, kWhite);
-    gfx::drawTextShadow(s, 22, z.y + 4, "SLIDE", kWhite, kOutline);
+    for (int y = z.y; y < z.y + z.h; y += 4) rectL(s, z.x + z.w - 1, y, 1, 1, kWhite);
+    textShadowL(s, 22, z.y + 4, "SLIDE", kWhite, kOutline);
 }
 
 void GameScene::drawPause(IndexStrip& s) {
@@ -222,15 +242,14 @@ void GameScene::drawGameOver(IndexStrip& s) {
     snprintf(buf, sizeof buf, "%lu", (unsigned long)_g.score().total());
     centredText(s, 36, buf, kGold, 2, kDarkRed);
     snprintf(buf, sizeof buf, "DISTANCE  %dM", _g.score().metres());
-    gfx::drawText(s, 30, 54, buf, kWhite);
+    textL(s, 30, 54, buf, kWhite);
     snprintf(buf, sizeof buf, "BERRIES   %d", _g.score().strawberries());
-    gfx::drawText(s, 30, 62, buf, kWhite);
-    gfx::drawSprite(s, assets::strawberry, 0, 112, 60);
+    textL(s, 30, 62, buf, kWhite);
+    spriteL(s, assets::strawberry, 0, 112, 60);
     snprintf(buf, sizeof buf, "BEST      %lu", (unsigned long)_g.highScore());
-    gfx::drawText(s, 30, 72, buf, kGold);
+    textL(s, 30, 72, buf, kGold);
     drawButton(s, kRetryButton, "RETRY");
     drawButton(s, kTitleButton, "TITLE");
-    (void)kLeaf; (void)kSoil;
 }
 
 }  // namespace mia

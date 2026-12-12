@@ -1,4 +1,4 @@
-// Strip renderer: composes the 160x120 logical frame strip by strip into a
+// Strip renderer: composes the 320x240 screen frame strip by strip into a
 // small index buffer, expands each strip through the palette into one of two
 // panel buffers, and hands it to a Presenter (DMA on the device).
 #pragma once
@@ -16,7 +16,7 @@ namespace gfx {
 class Presenter {
 public:
     virtual ~Presenter() = default;
-    virtual uint16_t* buffer(int i) = 0;   // i = 0 or 1; 320 x (2*kMaxStripRows)
+    virtual uint16_t* buffer(int i) = 0;   // i = 0 or 1; kPanelW x kMaxStripRows
     virtual void beginFrame() {}
     virtual void push(int panelY, int panelRows, int bufferIndex) = 0;
     virtual void endFrame() {}             // waits for all transfers
@@ -47,7 +47,7 @@ public:
     int lastStripCount() const { return _lastStrips; }
     // Bytes of renderer-owned buffers (the index strip; panel buffers are the presenter's).
     static constexpr int kIndexBytes = sizeof(IndexStrip);
-    static constexpr int kPanelBufferBytes = kPanelW * 2 * kMaxStripRows * 2;   // each
+    static constexpr int kPanelBufferBytes = kPanelW * kMaxStripRows * 2;   // each
 
 private:
     void renderStrip(Scene& scene, const PanelPalette& pal, int y0, int rows, bool last);

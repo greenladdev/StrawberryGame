@@ -19,7 +19,7 @@ void setUp() {}
 void tearDown() {}
 
 struct CapturePresenter : gfx::Presenter {
-    uint16_t bufs[2][gfx::kPanelW * 2 * gfx::kMaxStripRows];
+    uint16_t bufs[2][gfx::kPanelW * gfx::kMaxStripRows];
     uint16_t frame[gfx::kPanelH][gfx::kPanelW];
     int rowsPushed = 0;
     uint16_t* buffer(int i) override { return bufs[i]; }
@@ -117,7 +117,7 @@ void test_hud_only_redrawn_when_changed() {
     // Next frame with nothing changed: HUD skipped.
     sc.prepare();
     r.renderFrame(sc);
-    TEST_ASSERT_EQUAL(gfx::kPanelH - gfx::kHudH * gfx::kScale, cap.rowsPushed);
+    TEST_ASSERT_EQUAL(gfx::kPanelH - gfx::kHudH, cap.rowsPushed);
 }
 
 int main(int, char**) {

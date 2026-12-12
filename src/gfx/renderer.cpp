@@ -8,13 +8,14 @@ void Renderer::renderStrip(Scene& scene, const PanelPalette& pal, int y0, int ro
     _strip.h = rows;
     scene.drawStrip(_strip);
     if (last && _overlay) {
-        const int y = kLogicalH - kFontCellH - 1;
-        fillRect(_strip, 0, y - 1, textWidth(_overlay) + 2, kFontCellH + 1, 15);
-        drawText(_strip, 1, y, _overlay, 11);
+        const int y = kScreenH - (kFontCellH + 1) * kScale;
+        fillRect(_strip, 0, y - kScale, textWidth(_overlay, kScale) + 2 * kScale,
+                 (kFontCellH + 1) * kScale, 15);
+        drawText(_strip, kScale, y, _overlay, 11, kScale);
     }
     uint16_t* out = _presenter.buffer(_next);
     expandStrip(_strip.px, rows, pal, out);
-    _presenter.push(y0 * kScale, rows * kScale, _next);
+    _presenter.push(y0, rows, _next);
     _next ^= 1;
     ++_lastStrips;
 }

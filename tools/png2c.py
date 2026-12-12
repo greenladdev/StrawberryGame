@@ -33,7 +33,10 @@ def load_image(entry):
     img = Image.open(path)
     if img.mode != "P":
         raise AssetError(f"{entry['file']}: must be an indexed (palette) PNG, got mode {img.mode}")
-    fw, fh = entry["frame_w"], entry["frame_h"]
+    scale = entry.get("scale", 1)
+    if scale != 1:
+        img = img.resize((img.width * scale, img.height * scale), Image.NEAREST)
+    fw, fh = entry["frame_w"] * scale, entry["frame_h"] * scale
     if fw % 2:
         raise AssetError(f"{entry['file']}: frame width {fw} must be even")
     if img.height != fh:
@@ -81,7 +84,8 @@ def main():
         for i in range(0, len(data), 24):
             c.append("    " + ", ".join(f"0x{b:02x}" for b in data[i:i + 24]) + ",")
         c.append("};")
-        c.append(f"const gfx::Image4 {name} = {{{w}, {hh}, {n}, {name}_data}};")
+        bank = e.get("bank", 0)
+        c.append(f"const gfx::Image4 {name} = {{{w}, {hh}, {n}, {bank}, {name}_data}};")
         c.append("")
 
     order = pals["order"]

@@ -1,4 +1,5 @@
 #include "font.h"
+#include "screen.h"
 
 namespace gfx {
 namespace {
@@ -64,7 +65,7 @@ int drawText(IndexStrip& s, int x, int y, const char* text, uint8_t colour, int 
 
 int drawTextShadow(IndexStrip& s, int x, int y, const char* text, uint8_t colour,
                    uint8_t shadow, int scale) {
-    drawText(s, x + 1, y + 1, text, shadow, scale);   // 1px shadow at any scale
+    drawText(s, x + kScale, y + kScale, text, shadow, scale);
     return drawText(s, x, y, text, colour, scale);
 }
 
