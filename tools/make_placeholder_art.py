@@ -1,26 +1,29 @@
 #!/usr/bin/env python3
-"""Generates the placeholder pixel art as indexed PNGs in assets_src/.
+"""Generates the art as indexed PNGs in assets_src/.
 
-Run once (or after editing the ASCII art below):
-    python3 tools/make_placeholder_art.py
+    python3 tools/make_placeholder_art.py                 # every image
+    python3 tools/make_placeholder_art.py --only mia seed  # just these
 
-The PNGs it writes are the real source assets. Once you start repainting them
-in a pixel editor (Aseprite, Piskel, LibreSprite), stop running this script,
-or run it with --only <name> to regenerate specific files.
+The bank-0 UI images (heart, pause icon, logo strawberry) are drawn from the
+ASCII grids in this file at their old 1x size ("scale": 2 in assets.json).
+Everything else is drawn at screen resolution by the generators in
+tools/art/, each in its own palette bank.
 
-ASCII legend (palette index):
-  .  0 sky / transparent      b  1 horizon / water      h  2 hills
+The PNGs it writes are the real source assets. Once you repaint a file in a
+pixel editor (Aseprite, Piskel, LibreSprite), leave its name out of --only so
+this script doesn't overwrite it.
+
+ASCII legend for the bank-0 grids (palette index):
+  .  0 transparent            b  1 horizon / water      h  2 hills
   H  3 hills shade            D  4 dark green           g  5 leaf green
   s  6 soil                   S  7 soil dark            r  8 strawberry red
   R  9 dark red               y 10 gold                  w 11 white
-  m 12 Mia hair (brown)       k 13 Mia skin             p 14 Mia dress
+  m 12 brown                  k 13 skin                 p 14 pink
   o 15 outline
 """
 import argparse
 import json
-import math
 import os
-import random
 import sys
 
 from PIL import Image
@@ -44,10 +47,6 @@ def grid(text, w, h):
             raise ValueError(f"row {y} is {len(r)} wide, expected {w}: '{r}'")
         out.append([LEGEND[c] for c in r])
     return out
-
-
-def blank(w, h):
-    return [[0] * w for _ in range(h)]
 
 
 def palette_bytes():
@@ -121,105 +120,6 @@ BIG_STRAWBERRY = grid("""
 ......oRRRo.....
 .......ooo......
 """, 16, 16)
-
-
-# ----------------------------------------------------------------------------
-# Tiles (16x16). Frame index = tile id; 0 is the empty tile.
-# ----------------------------------------------------------------------------
-def tiles():
-    rnd = random.Random(7)
-    T = []
-    T.append(blank(16, 16))                              # 0 empty
-
-    def soil():
-        g = blank(16, 16)
-        for y in range(16):
-            for x in range(16):
-                g[y][x] = LEGEND["S"] if rnd.random() < 0.12 else LEGEND["s"]
-        return g
-
-    def grass_top(g, left=False, right=False):
-        for x in range(16):
-            depth = 4 + (1 if (x * 7) % 5 == 0 else 0)
-            for y in range(depth):
-                g[y][x] = LEGEND["g"] if y < depth - 1 else LEGEND["D"]
-            if x % 4 == 1:
-                g[0][x] = LEGEND["D"]
-        if left:
-            for y in range(16):
-                g[y][0] = LEGEND["o"]
-        if right:
-            for y in range(16):
-                g[y][15] = LEGEND["o"]
-        for x in range(16):
-            if g[0][x] != LEGEND["o"]:
-                pass
-        return g
-
-    T.append(grass_top(soil()))                          # 1 grass top
-    T.append(soil())                                     # 2 soil fill
-    plat = blank(16, 16)                                 # 3 platform (leafy log)
-    for y in range(0, 8):
-        for x in range(16):
-            if y == 0 or y == 7:
-                plat[y][x] = LEGEND["o"]
-            elif y < 3:
-                plat[y][x] = LEGEND["g"] if (x + y) % 3 else LEGEND["D"]
-            else:
-                plat[y][x] = LEGEND["s"] if (x % 6) else LEGEND["S"]
-    T.append(plat)
-    T.append(grass_top(soil(), left=True))               # 4 grass top, left edge
-    T.append(grass_top(soil(), right=True))              # 5 grass top, right edge
-    pl = [r[:] for r in plat]                            # 6 platform left end
-    for y in range(8):
-        pl[y][0] = LEGEND["o"]
-    pr = [r[:] for r in plat]                            # 7 platform right end
-    for y in range(8):
-        pr[y][15] = LEGEND["o"]
-    T.append(pl)
-    T.append(pr)
-    sl = soil()                                          # 8 soil, left edge
-    for y in range(16):
-        sl[y][0] = LEGEND["o"]
-    sr = soil()                                          # 9 soil, right edge
-    for y in range(16):
-        sr[y][15] = LEGEND["o"]
-    T.append(sl)
-    T.append(sr)
-    return T
-
-
-# ----------------------------------------------------------------------------
-# Parallax layers
-# ----------------------------------------------------------------------------
-def far_hills():
-    w, h = 160, 40
-    g = blank(w, h)
-    for x in range(w):
-        t = x / w * 2 * math.pi
-        top = int(18 + 7 * math.sin(t) + 4 * math.sin(3 * t + 1) + 2 * math.sin(7 * t))
-        for y in range(max(0, top), h):
-            shade = (y - top) > 6 and ((x // 2 + y) % 5 == 0)
-            g[y][x] = LEGEND["H"] if shade or y == top else LEGEND["h"]
-    return g
-
-
-def mid_hedge():
-    w, h = 160, 24
-    g = blank(w, h)
-    rnd = random.Random(3)
-    for x in range(w):
-        t = x / w * 2 * math.pi
-        top = int(8 + 3 * math.sin(4 * t) + 2 * math.sin(10 * t + 0.5))
-        for y in range(max(0, top), h):
-            g[y][x] = LEGEND["D"] if (y == top or (x + y) % 7 == 0) else LEGEND["g"]
-    for _ in range(14):   # little strawberries in the hedge
-        x, y = rnd.randrange(2, w - 2), rnd.randrange(12, h - 2)
-        g[y][x] = LEGEND["r"]
-        g[y][x + 1] = LEGEND["r"]
-        g[y + 1][x] = LEGEND["R"]
-        g[y - 1][x] = LEGEND["g"]
-    return g
 
 
 def main():
