@@ -43,7 +43,7 @@ public:
     // Debug overlay text (FPS etc.) drawn at the bottom-left of the screen.
     void setOverlay(const char* text) { _overlay = text; }
 
-    // Strips pushed in the last frame (6 HUD-skipped frames => 8, else 9).
+    // Strips pushed in the last frame (HUD skipped => 8, else 9).
     int lastStripCount() const { return _lastStrips; }
     // Bytes of renderer-owned buffers (the index strip; panel buffers are the presenter's).
     static constexpr int kIndexBytes = sizeof(IndexStrip);

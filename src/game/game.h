@@ -57,6 +57,8 @@ public:
     }
     uint32_t tick() const { return _tick; }
     int cameraX() const { return (int)(_camX >> 16); }
+    // Camera in screen px (half logical px), for smooth scrolling.
+    int cameraScreenX() const { return (int)(_camX >> 15); }
     int32_t speed() const { return _speed; }
     const Player& player() const { return _player; }
     int miaX() const { return cameraX() + MIA_SCREEN_X; }

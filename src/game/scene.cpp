@@ -95,8 +95,7 @@ void GameScene::drawStrip(IndexStrip& s) {
 
 void GameScene::drawWorld(IndexStrip& s, bool clipHud) {
     (void)clipHud;
-    const int cam = _g.cameraX();
-    const int camS = S(cam);   // camera in screen px
+    const int camS = _g.cameraScreenX();   // camera in screen px (half-step scrolling)
 
     // Sky: plain, a dithered band, then the paler horizon (evaluated per logical pixel).
     for (int y = s.y0; y < s.y0 + s.h; ++y) {
@@ -114,8 +113,8 @@ void GameScene::drawWorld(IndexStrip& s, bool clipHud) {
         }
     }
 
-    gfx::drawRepeatingLayer(s, assets::far_hills, S(kFarHillsY), S(gfx::layerScroll(cam, 2)));
-    gfx::drawRepeatingLayer(s, assets::mid_hedge, S(kHedgeY), S(gfx::layerScroll(cam, 1)));
+    gfx::drawRepeatingLayer(s, assets::far_hills, S(kFarHillsY), gfx::layerScroll(camS, 2));
+    gfx::drawRepeatingLayer(s, assets::mid_hedge, S(kHedgeY), gfx::layerScroll(camS, 1));
 
     LevelTiles tiles(_g.level());
     gfx::drawTilemap(s, assets::tiles, tiles, WORLD_ROWS, camS, S(kWorldTopY));

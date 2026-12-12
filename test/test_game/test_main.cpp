@@ -277,6 +277,23 @@ void test_run_animation_stays_in_range_on_long_runs() {
     TEST_ASSERT_TRUE(a.runPhase >= 0);
 }
 
+// The camera is tracked in 16.16 logical px; drawing uses one extra bit
+// (screen px), so the world can scroll in half-logical-pixel steps.
+void test_camera_screen_x_has_half_steps() {
+    MemoryStore s;
+    Game g(gameAssets(), s, fixedSeed);
+    g.begin(false);
+    g.startRun();
+    bool sawOdd = false;
+    for (int i = 0; i < 300 && g.state() == GameState::Playing; ++i) {
+        g.setInvulnerable(2);
+        g.update(none());
+        TEST_ASSERT_EQUAL(g.cameraX(), g.cameraScreenX() >> 1);
+        sawOdd |= (g.cameraScreenX() & 1) != 0;
+    }
+    TEST_ASSERT_TRUE(sawOdd);
+}
+
 int main(int, char**) {
     UNITY_BEGIN();
     RUN_TEST(test_boot_to_calibrate_or_title);
@@ -296,5 +313,6 @@ int main(int, char**) {
     RUN_TEST(test_animation_states);
     RUN_TEST(test_run_animation_speed_follows_scroll);
     RUN_TEST(test_run_animation_stays_in_range_on_long_runs);
+    RUN_TEST(test_camera_screen_x_has_half_steps);
     return UNITY_END();
 }
