@@ -1,7 +1,7 @@
 {
   "_comment": "Images converted to src/assets/assets.{h,cpp} by tools/png2c.py. frame_w/frame_h describe the PNG; 'scale' enlarges it at build time; 'bank' picks its palette bank in palettes.json.",
   "images": [
-    {"name": "mia",         "file": "sprites/mia.png",        "frame_w": 16,  "frame_h": 24, "scale": 2, "bank": 0},
+    {"name": "mia",         "file": "sprites/mia.png",        "frame_w": 32,  "frame_h": 48, "bank": 1},
     {"name": "strawberry",  "file": "sprites/strawberry.png", "frame_w": 16,  "frame_h": 16, "bank": 2},
     {"name": "golden",      "file": "sprites/golden.png",     "frame_w": 16,  "frame_h": 16, "bank": 2},
     {"name": "seed",        "file": "sprites/seed.png",       "frame_w": 16,  "frame_h": 16, "bank": 2},

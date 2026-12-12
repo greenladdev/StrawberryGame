@@ -139,7 +139,7 @@ void test_render_each_setting() {
     }
 }
 
-// Every pickup and hazard frame on the garden sky, for art review.
+// Every pickup, hazard and Mia frame on the garden sky, for art review.
 struct LineupScene : gfx::Scene {
     void drawStrip(gfx::IndexStrip& s) override {
         gfx::fillRows(s, s.y0, s.h, gfx::bankIndex(6, 6));
@@ -149,7 +149,7 @@ struct LineupScene : gfx::Scene {
             {&assets::bramble, &assets::beetle, &assets::bird, &assets::bee, nullptr, nullptr},
             {&assets::dragonfly, &assets::vine, nullptr, nullptr, nullptr, nullptr},
         };
-        const int rowY[3] = {36, 80, 128};
+        const int rowY[3] = {36, 56, 92};
         for (int r = 0; r < 3; ++r) {
             int x = 8;
             for (const gfx::Image4* img : rows[r]) {
@@ -160,7 +160,10 @@ struct LineupScene : gfx::Scene {
                 }
             }
         }
-        for (int f = 0; f < assets::mia.frames; ++f) gfx::drawSprite(s, assets::mia, f, 8 + f * 20, 180);
+        // Mia's 15 frames (32x48): 8 per row, 34 px apart, on two rows.
+        for (int f = 0; f < assets::mia.frames; ++f) {
+            gfx::drawSprite(s, assets::mia, f, 8 + (f % 8) * 34, 128 + (f / 8) * 54);
+        }
     }
     bool hudDirty() const override { return true; }
     const gfx::Palette& palette() const override { return assets::kSettingPalettes[0]; }
