@@ -75,8 +75,20 @@ void test_render_all_screens() {
     GameScene sc(g);
     gfx::Renderer r(cap);
     g.begin(false);
-    for (int i = 0; i < 20; ++i) g.update(InputFrame{});
+    while (g.tick() % 90 != 7) g.update(InputFrame{});
     shot(r, sc, "1_title");
+    while (g.tick() % 90 != 40) g.update(InputFrame{});
+    shot(r, sc, "1b_title_no_sparkle");
+    {
+        // A finger held on START draws it pressed; a held touch is not a tap.
+        InputFrame held;
+        held.touching = true;
+        held.touch = Point{(int16_t)(kStartButton.x + 4), (int16_t)(kStartButton.y + 4)};
+        g.update(held);
+        shot(r, sc, "1c_title_pressed");
+        TEST_ASSERT_EQUAL(GameState::Title, g.state());
+        g.update(InputFrame{});
+    }
 
     g.update(tapAt(kStartButton));
     for (int i = 0; i < 120; ++i) g.update(InputFrame{});
@@ -237,6 +249,21 @@ void test_button_pressed_state_follows_touch() {
     TEST_ASSERT_FALSE(buttonPressed(r, true, Point{(int16_t)(r.x + r.w), r.y}));
 }
 
+void test_title_sparkle_follows_tick() {
+    // The sparkle shows only during the first 15 ticks of every 90.
+    TEST_ASSERT_TRUE(titleSparkleVisible(0));
+    TEST_ASSERT_TRUE(titleSparkleVisible(14));
+    TEST_ASSERT_FALSE(titleSparkleVisible(15));
+    TEST_ASSERT_FALSE(titleSparkleVisible(89));
+    TEST_ASSERT_TRUE(titleSparkleVisible(90));
+    // Bob cycles 0,1,2,1 (screen px) every 12 ticks.
+    TEST_ASSERT_EQUAL(0, titleBerryBob(0));
+    TEST_ASSERT_EQUAL(1, titleBerryBob(12));
+    TEST_ASSERT_EQUAL(2, titleBerryBob(24));
+    TEST_ASSERT_EQUAL(1, titleBerryBob(36));
+    TEST_ASSERT_EQUAL(0, titleBerryBob(48));
+}
+
 int main(int, char**) {
     UNITY_BEGIN();
     RUN_TEST(test_render_all_screens);
@@ -246,5 +273,6 @@ int main(int, char**) {
     RUN_TEST(test_render_lineup);
     RUN_TEST(test_card_covers_exactly_its_rect);
     RUN_TEST(test_button_pressed_state_follows_touch);
+    RUN_TEST(test_title_sparkle_follows_tick);
     return UNITY_END();
 }

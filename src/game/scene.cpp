@@ -92,6 +92,31 @@ private:
 
 }  // namespace
 
+namespace {
+// Title logo (216x64, screen px). The berries bob in empty spots left in the
+// logo art (tools/art/logo.py BERRY_SPOTS); the sparkle sweeps over "MIA'S".
+constexpr int kLogoW = 216;
+constexpr int kLogoX = (gfx::kScreenW - kLogoW) / 2, kLogoY = 8;
+constexpr int kLogoBerryX[2] = {15, 185}, kLogoBerryY = 11;
+constexpr int kSparkleFromX = 34, kSparkleToX = 166, kSparkleY = 12;   // in the logo
+constexpr int kTitleSparkleTicks = 15, kSparkleCycle = 90;
+static_assert(assets::logo_w == kLogoW, "logo.png must be 216 px wide (clear of the sound button)");
+}  // namespace
+
+bool titleSparkleVisible(uint32_t tick) { return tick % kSparkleCycle < kTitleSparkleTicks; }
+int titleSparkleFrame(uint32_t tick) {
+    const int f = (int)(tick % kSparkleCycle) * 4 / kTitleSparkleTicks;
+    return f < 3 ? f : 3;
+}
+int titleSparkleX(uint32_t tick) {
+    const int t = (int)(tick % kSparkleCycle);
+    return kLogoX + kSparkleFromX + t * (kSparkleToX - kSparkleFromX) / (kTitleSparkleTicks - 1);
+}
+int titleBerryBob(uint32_t tick) {
+    static const int8_t kBob[4] = {0, 1, 2, 1};
+    return kBob[(tick / 12) % 4];
+}
+
 void GameScene::prepare() {
     const GameState st = _g.state();
     const bool play = st == GameState::Playing || st == GameState::Paused || st == GameState::GameOver;
@@ -219,15 +244,27 @@ void GameScene::drawHud(IndexStrip& s) {
 }
 
 void GameScene::drawTitle(IndexStrip& s) {
-    centredText(s, 12, "MIA'S", kFontHeading, TextColour::Red);
-    centredText(s, 50, "STRAWBERRY ADVENTURE", kFontRegular, TextColour::White);
+    const uint32_t t = _g.tick();
+    gfx::drawSprite(s, assets::logo, 0, kLogoX, kLogoY);
+    gfx::drawSprite(s, assets::logo_berry, 0, kLogoX + kLogoBerryX[0], kLogoY + kLogoBerryY - titleBerryBob(t));
+    gfx::drawSprite(s, assets::logo_berry, 0, kLogoX + kLogoBerryX[1],
+                    kLogoY + kLogoBerryY - titleBerryBob(t + 24));
+    if (titleSparkleVisible(t))
+        gfx::drawSprite(s, assets::logo_sparkle, titleSparkleFrame(t), titleSparkleX(t), kLogoY + kSparkleY);
+
     char buf[24];
     snprintf(buf, sizeof buf, "BEST %lu", (unsigned long)_g.highScore());
-    centredText(s, 70, buf, kFontRegular, TextColour::Gold);
+    const int bw = 16 + 4 + gfx::textWidth(buf, kFontRegular);
+    const int bx = (gfx::kScreenW - bw) / 2;
+    drawIcon(s, kIconTrophy, bx, 72);
+    gfx::drawText(s, bx + 20, 75, buf, kFontRegular, TextColour::Gold);
+
     drawButton(s, kStartButton, "START", pressed(kStartButton));
     drawIconButton(s, kMuteButton, _g.muted() ? kIconSpeakerMuted : kIconSpeaker, pressed(kMuteButton));
-    centredText(s, 204, "TAP = JUMP", kFontRegular, TextColour::White);
-    centredText(s, 220, "HOLD BOTTOM-LEFT = SLIDE", kFontRegular, TextColour::White);
+
+    drawCardPx(s, 40, 200, 240, 36, false);
+    centredText(s, 205, "TAP = JUMP", kFontRegular, TextColour::Red);
+    centredText(s, 220, "HOLD BOTTOM-LEFT = SLIDE", kFontRegular, TextColour::Red);
 }
 
 void GameScene::drawSlideHint(IndexStrip& s) {

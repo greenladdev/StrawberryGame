@@ -27,6 +27,9 @@
     {"name": "pill",       "file": "ui/pill.png",       "frame_w": 8,   "frame_h": 22, "frames": 6, "bank": 12},
     {"name": "icons",      "file": "ui/icons.png",      "frame_w": 16,  "frame_h": 16, "frames": 9, "bank": 12},
     {"name": "hud_bar",    "file": "ui/hud_bar.png",    "frame_w": 320, "frame_h": 32, "frames": 1, "bank": 12},
-    {"name": "cal_target", "file": "ui/cal_target.png", "frame_w": 32,  "frame_h": 32, "frames": 2, "bank": 12}
+    {"name": "cal_target", "file": "ui/cal_target.png", "frame_w": 32,  "frame_h": 32, "frames": 2, "bank": 12},
+    {"name": "logo",         "file": "ui/logo.png",         "frame_w": 216, "frame_h": 64, "frames": 1, "bank": 14},
+    {"name": "logo_berry",   "file": "ui/logo_berry.png",   "frame_w": 16,  "frame_h": 16, "frames": 1, "bank": 14},
+    {"name": "logo_sparkle", "file": "ui/logo_sparkle.png", "frame_w": 16,  "frame_h": 16, "frames": 4, "bank": 14}
   ]
 }

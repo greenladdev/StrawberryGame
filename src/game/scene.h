@@ -6,6 +6,12 @@
 
 namespace mia {
 
+// Title logo animation, from the game tick (30 per second).
+bool titleSparkleVisible(uint32_t tick);   // first 15 ticks of every 90
+int titleSparkleFrame(uint32_t tick);      // 0-3 while visible
+int titleSparkleX(uint32_t tick);          // screen x across the logo while visible
+int titleBerryBob(uint32_t tick);          // 0,1,2,1 screen px, 12 ticks each
+
 class GameScene : public gfx::Scene {
 public:
     explicit GameScene(const Game& g) : _g(g) {}

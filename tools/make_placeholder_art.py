@@ -16,7 +16,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from art import backgrounds, common, font, mia, objects, ui  # noqa: E402
+from art import backgrounds, common, font, logo, mia, objects, ui  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -55,6 +55,9 @@ def main():
         "icons":      (lambda: ui.icons(), "ui", 12),
         "hud_bar":    (lambda: [ui.hud_bar()], "ui", 12),
         "cal_target": (lambda: ui.cal_target(), "ui", 12),
+        "logo":         (lambda: [logo.logo()], "ui", 14),
+        "logo_berry":   (lambda: [logo.logo_berry()], "ui", 14),
+        "logo_sparkle": (lambda: logo.logo_sparkle(), "ui", 14),
     }
     for name, (make, sub, bank) in banked.items():
         if args.only and name not in args.only:
