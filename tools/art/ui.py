@@ -473,125 +473,15 @@ def icons():
 
 
 # --------------------------------------------------------------------------
-# Top bar: a wooden plank across rows 0-27 with grain, two joints and nail
-# heads, and a leafy vine garland hanging along its bottom edge (rows 24-31).
-# Every pattern repeats over 320 px, so the left and right edges meet.
+# Top bar: plain and dark so the score, hearts and distance read at a glance
+# (the user found a detailed wooden plank too busy). Outline colour across
+# rows 0-29 and a thin dark-wood line along the bottom.
 # --------------------------------------------------------------------------
-W_BAR, H_BAR, PLANK_H = 320, 32, 28
-JOINTS = (96, 184)
-
-
-def _hash(*v):
-    h = 2166136261
-    for x in v:
-        h = ((h ^ (x & 0xFFFFFFFF)) * 16777619) & 0xFFFFFFFF
-    return h
-
-
-def _plank():
-    g = blank(W_BAR, H_BAR)
-    for y in range(PLANK_H):
-        for x in range(W_BAR):
-            g[y][x] = WOOD
-    # Grain: long wavy streaks, dark and light, in each board.
-    starts = (0,) + JOINTS
-    ends = JOINTS + (W_BAR,)
-    for b, (x0, x1) in enumerate(zip(starts, ends)):
-        for k, (row, col, length) in enumerate(((5, WOOD_D, 0.7), (9, WOOD_L, 0.5),
-                                                (14, WOOD_D, 0.8), (19, WOOD_L, 0.45),
-                                                (22, WOOD_D, 0.6))):
-            seed = _hash(b, k)
-            phase = (seed % 1000) / 1000 * 2 * math.pi
-            span = x1 - x0
-            seg = int(span * length)
-            sx = x0 + 3 + seed % max(1, span - seg - 6)
-            for x in range(sx, min(x1 - 3, sx + seg)):
-                y = row + round(1.2 * math.sin(phase + x * 2 * math.pi / 64))
-                if 2 <= y <= PLANK_H - 4:
-                    g[y][x] = col
-        # A small knot in each board.
-        kx = x0 + 20 + _hash(b, 99) % max(1, (x1 - x0) - 40)
-        ky = 8 + _hash(b, 98) % 10
-        knot = [".bbb.", "bauab", ".bbb."]
-        for yy, r in enumerate(knot):
-            for xx, ch in enumerate(r):
-                if ch != ".":
-                    g[ky + yy][kx + xx - 2] = {"b": WOOD_D, "a": WOOD, "u": WOOD_L}[ch]
-    # Top rim: light edge; bottom: dark edge and outline.
-    for x in range(W_BAR):
-        g[0][x] = WOOD_D
-        g[1][x] = WOOD_L
-        g[PLANK_H - 3][x] = WOOD_D if (x % 7) else WOOD
-        g[PLANK_H - 2][x] = WOOD_D
-        g[PLANK_H - 1][x] = OUT
-    # Joints between boards, with nail heads near the top and bottom.
-    for jx in JOINTS:
-        for y in range(1, PLANK_H - 1):
-            g[y][jx] = OUT
-            g[y][jx + 1] = WOOD_L
-            g[y][jx - 1] = WOOD_D
-    nail = [".ff.", "f4af", "fabf", ".ff."]
-    for jx in JOINTS:
-        for ny in (4, PLANK_H - 9):
-            for nx in (jx - 6, jx + 4):
-                for yy, r in enumerate(nail):
-                    for xx, ch in enumerate(r):
-                        if ch != ".":
-                            g[ny + yy][(nx + xx) % W_BAR] = {"f": OUT, "4": PAPER_EDGE,
-                                                             "a": WOOD_L, "b": WOOD_D}[ch]
-    return g
-
-
-_HANG_LEFT = """
-.dc
-dc.
-c..
-"""
-_HANG_RIGHT = """
-dd.
-.cd
-..c
-"""
-_SPROUT_LEFT = """
-dd.
-dcc
-.cc
-"""
-_SPROUT_RIGHT = """
-.dd
-ccd
-cc.
-"""
-
-
-def _garland(g):
-    """A thin vine hanging in shallow swags along the plank's bottom edge,
-    with sprigs where it is tacked on and a little flower on every other."""
-    swag = 40                                 # 8 swags over 320 px
-    layer = blank(W_BAR + 16, H_BAR)          # 8 px margin each side for wrapping
-    for x in range(-8, W_BAR + 8):
-        t = (x % swag) / swag
-        y = PLANK_H - 2 + round(3.4 * math.sin(math.pi * t))
-        layer[y][x + 8] = LEAF_D if 0.15 < t < 0.85 else LEAF_L
-    for i in range(-1, W_BAR // swag + 1):
-        x0 = i * swag + 8
-        _stamp(layer, _SPROUT_LEFT, x0 - 4, PLANK_H - 5)
-        _stamp(layer, _SPROUT_RIGHT, x0 + 2, PLANK_H - 5)
-        if i % 2 == 0:
-            _stamp(layer, _FLOWER, x0 - 1, PLANK_H - 6)
-        _stamp(layer, _HANG_LEFT, x0 + 14, PLANK_H + 1)
-        _stamp(layer, _HANG_RIGHT, x0 + 24, PLANK_H + 1)
-    layer = _outline_all(layer)
-    for y in range(H_BAR):
-        for x in range(W_BAR):
-            if layer[y][x + 8]:
-                g[y][x] = layer[y][x + 8]
+W_BAR, H_BAR = 320, 32
 
 
 def hud_bar():
-    g = _plank()
-    _garland(g)
-    return g
+    return [[15 if y < H_BAR - 2 else 11 for _ in range(W_BAR)] for y in range(H_BAR)]
 
 
 # --------------------------------------------------------------------------

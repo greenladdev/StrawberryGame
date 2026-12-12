@@ -119,8 +119,6 @@ void drawIcon(gfx::IndexStrip& s, Icon icon, int x, int y) {
 }
 
 void drawHudBar(gfx::IndexStrip& s) {
-    // The vine hangs below the plank: the sky's top colour shows between its leaves.
-    gfx::fillRows(s, s.y0, s.h, gfx::bankIndex(6, 1));
     gfx::drawSprite(s, assets::hud_bar, 0, 0, 0);
 }
 

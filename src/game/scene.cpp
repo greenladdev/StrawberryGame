@@ -198,9 +198,8 @@ bool GameScene::pressed(const Rect& r) const {
 
 void GameScene::drawHud(IndexStrip& s) {
     drawHudBar(s);
-    // Three boards (joints at x 96 and 184): score, lives, metres + pause.
-    // Icons and text are centred on the plank face (rows 2..24).
-    const int iy = 6, ty = 8;
+    // Score, lives, metres + pause, centred on the dark bar (rows 0..29).
+    const int iy = 7, ty = 9;
     char buf[16];
     drawIcon(s, kIconStrawberry, 6, iy);
     snprintf(buf, sizeof buf, "%lu", (unsigned long)_g.score().total());
