@@ -4,61 +4,66 @@ Everything in this folder is converted into C++ automatically when you build
 (`tools/pio_assets.py` runs before each build if anything here has changed).
 The generated files in `src/assets/` should never be edited by hand.
 
-## Palettes (`palettes.json`)
+## Palettes and banks (`palettes.json`)
 
-All art uses **16 colours**. The index of a colour means the same thing in every
-image, and each *setting* (garden, strawberry field, greenhouse, sunset)
-supplies its own colours for indices 0–11. Indices 12–15 always come from
-`mia` and never change, so Mia looks the same everywhere.
+Art is drawn at the screen's own resolution, **320×240**. Each image uses at
+most **16 colours** (indices 0–15) and names a **palette bank** in
+`assets.json`. On screen a pixel becomes colour `bank × 16 + index`, so
+different images can use different sets of 16 colours. **Index 0 is
+transparent** in every image.
 
-| Index | Meaning | Garden colour |
-|---|---|---|
-| 0 | Sky. **Transparent** in sprites, tiles and parallax layers | `#7ec8ff` |
-| 1 | Sky horizon / water | `#c8ecff` |
-| 2 | Far hills | `#9bd3a0` |
-| 3 | Far hills shade | `#6fb38a` |
-| 4 | Dark green | `#1e6b3a` |
-| 5 | Leaf green | `#3fa34d` |
-| 6 | Soil | `#8b5a2b` |
-| 7 | Soil dark | `#5a3820` |
-| 8 | Strawberry red | `#e8283c` |
-| 9 | Dark red | `#9e1530` |
-| 10 | Gold (golden strawberry) | `#ffd23c` |
-| 11 | White | `#fff8f0` |
-| 12 | Mia's hair (brown) | `#7a4a26` |
-| 13 | Mia's skin | `#ffd2b0` |
-| 14 | Mia's dress | `#ff7fae` |
-| 15 | Outline | `#1a1020` |
+Banks with `settings` get their own colours in each setting (garden,
+strawberry field, greenhouse, sunset) and fade between them. Banks with `all`
+look the same everywhere, so Mia and the objects never change colour.
 
-The style follows a PICO-8-like approach: few colours, a dark outline (15)
-around characters and objects, and a lighter highlight colour on top.
+| Bank | Name | Used by | Colours |
+|---|---|---|---|
+| 0 | ui | HUD, menus, font, heart, pause, logo strawberry (`settings`) | 0 sky, 1 horizon, 2–3 hills, 4–5 greens, 6–7 soil, 8–9 reds, 10 gold, 11 white, 12 brown, 13 skin, 14 pink, 15 outline |
+| 1 | mia | Mia (`all`) | 1–3 hair light/mid/dark, 4–6 skin light/mid/shade, 7–10 dress light/mid/dark/deep, 11 shoes, 12 eyes, 13 eye highlight, 14 blush, 15 outline |
+| 2 | pickups | strawberry, golden, seed, sparkle (`all`) | 1–5 berry light → deep, 6 seed fleck, 7–9 leaf dark/mid/light, 10–12 gold light/mid/dark, 13 white, 14 seed pickup (cream), 15 outline |
+| 3 | ground_hazards | slug, puddle, bramble, beetle (`all`) | 1–3 slug body light/mid/dark, 4–5 shell light/dark, 6–8 water light/mid/dark, 9–10 bramble stem/dark, 11 thorn tip, 12–13 beetle red/dark, 14 highlight, 15 outline |
+| 4 | flying_hazards | bird, bee, dragonfly (`all`) | 1–3 bird light/mid/dark, 4 beak, 5–6 bee yellow/dark, 7 stripe, 8 wing white, 9 wing tint, 10–12 dragonfly light/mid/dark, 13 eye white, 14 eye red, 15 outline |
+| 5 | vine | vine (`all`) | 1–6 green dark → light, 15 outline |
+| 6 | sky | drawn by the game, no image (`settings`) | 1–8 top → horizon (dithered gradient) |
+| 7 | clouds | `clouds.png` (`settings`) | 1–4 light → shadow |
+| 8 | far_hills | `far_hills.png` (`settings`) | 1 rim, 2 light, 3 mid, 4 shade |
+| 9 | near_hills | `near_hills.png` (`settings`) | 1 rim, 2 light, 3 mid, 4 shade |
+| 10 | hedge | `hedge.png` (`settings`) | 1–5 dark → light |
+| 11 | tiles | `tiles.png` (`settings`) | 1–4 grass dark → light, 5–9 soil light → dark, 10–12 pebble light → dark, 13–15 platform wood light → dark |
+| 12–15 | | spare | |
+
+The build stops with a clear message if an image uses an index above 15, names
+a bank that isn't defined, or a bank is missing colours for a setting.
 
 ## Image rules
 
 - **Indexed PNG** (palette mode) using only indices 0–15. RGB images are rejected.
-- **Frames side by side**, left to right, all the same size. Frame sizes are
-  listed in `assets.json`.
+- **Frames side by side**, left to right, all the same size. Frame sizes and
+  banks are listed in `assets.json`.
 - Frame width must be **even** (two pixels are packed into each byte).
-- The game shows each pixel as a 2×2 block on the screen.
+- One image pixel is one screen pixel, except the bank-0 images marked
+  `"scale": 2`, which are still drawn at the old half resolution and doubled.
 
-| File | Frame size | Frames |
-|---|---|---|
-| `sprites/mia.png` | 16×24 | 15 (see below) |
-| `sprites/strawberry.png`, `golden.png`, `seed.png` | 8×8 | 1 |
-| `sprites/sparkle.png` | 8×8 | 3 |
-| `sprites/slug.png` | 16×8 | 2 |
-| `sprites/bird.png` | 16×12 | 2 |
-| `sprites/vine.png` | 16×16 | 2 (stem segment, tip) |
-| `sprites/bramble.png` | 16×16 | 1 |
-| `sprites/beetle.png` | 16×8 | 2 (walk cycle), facing left |
-| `sprites/bee.png` | 16×12 | 2 (wings), facing left |
-| `sprites/dragonfly.png` | 16×8 | 2 (wings), facing left |
-| `sprites/puddle.png` | 16×6 | 1 |
-| `sprites/heart.png`, `pause.png` | 8×8 | 1 |
-| `sprites/logo_berry.png` | 16×16 | 1 |
-| `tiles/tiles.png` | 16×16 | 10 (frame N = tile id N; frame 0 empty) |
-| `tiles/far_hills.png` | 160×40 | 1, repeats horizontally |
-| `tiles/mid_hedge.png` | 160×24 | 1, repeats horizontally |
+| File | Frame size | Frames | Bank |
+|---|---|---|---|
+| `sprites/mia.png` | 32×48 | 15 (see below) | 1 |
+| `sprites/strawberry.png`, `golden.png`, `seed.png` | 16×16 | 1 | 2 |
+| `sprites/sparkle.png` | 16×16 | 3 | 2 |
+| `sprites/slug.png` | 32×16 | 2 | 3 |
+| `sprites/puddle.png` | 32×12 | 1 | 3 |
+| `sprites/bramble.png` | 32×32 | 1 | 3 |
+| `sprites/beetle.png` | 32×16 | 2 (walk cycle), facing left | 3 |
+| `sprites/bird.png` | 32×24 | 2 (wings), facing left | 4 |
+| `sprites/bee.png` | 32×24 | 2 (wings), facing left | 4 |
+| `sprites/dragonfly.png` | 32×16 | 2 (wings), facing left | 4 |
+| `sprites/vine.png` | 32×32 | 2 (stem segment, tip); the segment's top and bottom rows match | 5 |
+| `sprites/heart.png`, `pause.png` | 8×8, `"scale": 2` | 1 | 0 |
+| `sprites/logo_berry.png` | 16×16, `"scale": 2` | 1 | 0 |
+| `tiles/tiles.png` | 32×32 | 10 (frame N = tile id N; frame 0 empty) | 11 |
+| `tiles/clouds.png` | 320×64 | 1, repeats horizontally | 7 |
+| `tiles/far_hills.png` | 320×80 | 1, repeats horizontally | 8 |
+| `tiles/near_hills.png` | 320×64 | 1, repeats horizontally | 9 |
+| `tiles/hedge.png` | 320×48 | 1, repeats horizontally | 10 |
 
 ### Mia's frames (`mia.png`, facing right)
 
@@ -71,8 +76,9 @@ around characters and objects, and a lighter highlight colour on top.
 | 12–13 | Slide (frame 13 has a dust puff) |
 | 14 | Hurt |
 
-Mia's hurtbox ignores the pigtail (the left 4 columns), so keep the pigtail on
-the left side of the frame.
+Mia's hurtbox ignores the pigtail (the left 8 columns), so keep the pigtail on
+the left side of the frame. Her shoes sit on row 46 with their outline on row 47,
+which touches the grass. Slide frames fit in the bottom 24 rows.
 
 ### Tile ids (`tiles.png`)
 
@@ -86,22 +92,23 @@ the left side of the frame.
 | 6 / 7 | Platform, left / right end |
 | 8 / 9 | Soil, left / right edge |
 
-## Replacing the placeholder art
+## Repainting the art
 
-The current art was made by `tools/make_placeholder_art.py` from ASCII drawings.
-To draw your own:
+The current art is a detailed first pass drawn in code: the bank-0 UI images by
+`tools/make_placeholder_art.py`, everything else by the generators in
+`tools/art/`. To repaint a file:
 
-1. Open the PNG in **Aseprite**, **LibreSprite** or **Piskel** (all free, or
-   cheap). Make sure the sprite is in *Indexed* colour mode. The PNGs already
-   contain the garden palette in the right order.
-2. Edit pixels using only the existing palette entries. Don't reorder or add
-   colours.
+1. Open the PNG in **Aseprite** (or LibreSprite / Piskel) in *Indexed* colour
+   mode. The PNG already contains its bank's garden colours in the right order.
+2. Use only indices 0–15; don't reorder or add colours. To change a colour
+   itself, edit the bank in `palettes.json`.
 3. Keep the canvas size: frame width × number of frames, by frame height.
 4. Save as PNG and rebuild (`pio run -e cyd -t upload`). The build converts it
    automatically and stops with a clear message if a rule is broken.
 
-Once you've hand-edited a file, don't run `make_placeholder_art.py` again
-without `--only <other names>`, or it will overwrite your work.
+To regenerate some of the drawn art, run
+`python3 tools/make_placeholder_art.py --only <names>`. Once you've hand-edited
+a file, leave its name out of `--only`, or it will overwrite your work.
 
 To add or resize frames, update `assets.json` (and the frame list above and the
 animation table in `src/game/anim.h`).

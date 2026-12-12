@@ -6,7 +6,7 @@ strawberry fields, greenhouses and sunsets collecting strawberries while
 dodging slugs, birds, brambles, puddles, hanging vines, beetles, bees,
 dragonflies and gaps.
 
-- 320×240 chunky pixel art (160×120 logical pixels at 2×) with parallax scrolling at 30 fps
+- Detailed 320×240 pixel art with five parallax layers and four colour themes, at 30 fps
 - Touch-only controls
 - Endless levels built from hand-made chunks that are checked for fairness at build time
 - Chiptune sound effects and a title jingle; the RGB LED flashes on pickups and hits
@@ -77,11 +77,12 @@ Everything in `assets_src/` is converted to C++ automatically when you build.
 
 ```
 src/hal/     board code: display, panel detection, touch, audio, LED, storage
-src/gfx/     strip renderer, palettes, sprites, tilemap, font (hardware independent)
+src/gfx/     strip renderer, palette banks, sprites, tilemap, font (hardware independent)
 src/game/    game logic, physics, level generator, screens (hardware independent)
 src/audio/   chiptune synth and sound effect data (hardware independent)
 src/assets/  GENERATED from assets_src/ - don't edit
 tools/       asset converters and the fairness checker
+tools/art/   art generators for the detailed first-pass art
 test/        desktop unit tests (pio test -e native)
 openspec/    the spec, design and task list for this project
 ```
