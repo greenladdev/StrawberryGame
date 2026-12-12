@@ -18,7 +18,7 @@ look the same everywhere, so Mia and the objects never change colour.
 
 | Bank | Name | Used by | Colours |
 |---|---|---|---|
-| 0 | ui | HUD, menus, font, heart, pause, logo strawberry (`settings`) | 0 sky, 1 horizon, 2–3 hills, 4–5 greens, 6–7 soil, 8–9 reds, 10 gold, 11 white, 12 brown, 13 skin, 14 pink, 15 outline |
+| 0 | base | plain fills: slide-hint dots, backgrounds (`settings`) | 0 sky, 1 horizon, 2–3 hills, 4–5 greens, 6–7 soil, 8–9 reds, 10 gold, 11 white, 12 brown, 13 skin, 14 pink, 15 outline |
 | 1 | mia | Mia (`all`) | 1–3 hair light/mid/dark, 4–6 skin light/mid/shade, 7–10 dress light/mid/dark/deep, 11 shoes, 12 eyes, 13 eye highlight, 14 blush, 15 outline |
 | 2 | pickups | strawberry, golden, seed, sparkle (`all`) | 1–5 berry light → deep, 6 seed fleck, 7–9 leaf dark/mid/light, 10–12 gold light/mid/dark, 13 white, 14 seed pickup (cream), 15 outline |
 | 3 | ground_hazards | slug, puddle, bramble, beetle (`all`) | 1–3 slug body light/mid/dark, 4–5 shell light/dark, 6–8 water light/mid/dark, 9–10 bramble stem/dark, 11 thorn tip, 12–13 beetle red/dark, 14 highlight, 15 outline |
@@ -30,7 +30,10 @@ look the same everywhere, so Mia and the objects never change colour.
 | 9 | near_hills | `near_hills.png` (`settings`) | 1 rim, 2 light, 3 mid, 4 shade |
 | 10 | hedge | `hedge.png` (`settings`) | 1–5 dark → light |
 | 11 | tiles | `tiles.png` (`settings`) | 1–4 grass dark → light, 5–9 soil light → dark, 10–12 pebble light → dark, 13–15 platform wood light → dark |
-| 12–15 | | spare | |
+| 12 | ui | cards, buttons, pills, icons, top bar, calibration targets (`all`) | 1–3 paper light/mid/shade, 4 paper edge, 5–7 red light/mid/dark, 8 gloss highlight, 9–11 wood light/mid/dark, 12–13 leaf dark/light, 14 gold, 15 outline |
+| 13 | font | both fonts (`all`) | 1–3 white fill light → dark, 4–6 gold fill, 7–9 red fill, 15 outline |
+| 14 | logo | logo, logo berry, logo sparkle (`all`) | 1–4 berry red light → deep, 5–7 leaf dark/mid/light, 8–10 cream letters light → dark, 11–12 gold, 13 white, 14 pink, 15 outline |
+| 15 | | spare | |
 
 The build stops with a clear message if an image uses an index above 15, names
 a bank that isn't defined, or a bank is missing colours for a setting.
@@ -43,8 +46,9 @@ a bank that isn't defined, or a bank is missing colours for a setting.
   sheet has a different number of frames, or if Mia or the tiles don't match
   their gameplay sizes.
 - Frame width must be **even** (two pixels are packed into each byte).
-- One image pixel is one screen pixel, except the bank-0 images marked
-  `"scale": 2`, which are still drawn at the old half resolution and doubled.
+- One image pixel is one screen pixel. (`assets.json` also accepts
+  `"scale": 2` to double a half-resolution image at build time; no image uses
+  it now.)
 
 | File | Frame size | Frames | Bank |
 |---|---|---|---|
@@ -59,8 +63,18 @@ a bank that isn't defined, or a bank is missing colours for a setting.
 | `sprites/bee.png` | 32×24 | 2 (wings), facing left | 4 |
 | `sprites/dragonfly.png` | 32×16 | 2 (wings), facing left | 4 |
 | `sprites/vine.png` | 32×32 | 2 (stem segment, tip); the segment's top and bottom rows match | 5 |
-| `sprites/heart.png`, `pause.png` | 8×8, `"scale": 2` | 1 | 0 |
-| `sprites/logo_berry.png` | 16×16, `"scale": 2` | 1 | 0 |
+| `ui/font_regular.png` | 10×12 | 48 (see Fonts) | 13 |
+| `ui/font_heading.png` | 16×20 | 48 (see Fonts) | 13 |
+| `ui/card.png` | 8×8 | 9 (see UI kit) | 12 |
+| `ui/card_vine.png` | 16×16 | 2 (top-left, bottom-right corner) | 12 |
+| `ui/button.png` | 8×30 | 6 (see UI kit) | 12 |
+| `ui/pill.png` | 8×22 | 6 (see UI kit) | 12 |
+| `ui/icons.png` | 16×16 | 9 (see UI kit) | 12 |
+| `ui/hud_bar.png` | 320×32 | 1, the whole top bar | 12 |
+| `ui/cal_target.png` | 32×32 | 2 (pending, done) | 12 |
+| `ui/logo.png` | 216×64 | 1 | 14 |
+| `ui/logo_berry.png` | 16×16 | 1, bobs beside the logo | 14 |
+| `ui/logo_sparkle.png` | 16×16 | 4 (twinkle: small, large, medium, tiny) | 14 |
 | `tiles/tiles.png` | 32×32 | 10 (frame N = tile id N; frame 0 empty) | 11 |
 | `tiles/clouds.png` | 320×64 | 1, repeats horizontally | 7 |
 | `tiles/far_hills.png` | 320×80 | 1, repeats horizontally | 8 |
@@ -93,6 +107,31 @@ which touches the grass. Slide frames fit in the bottom 24 rows.
 | 4 / 5 | Grass top, left / right edge |
 | 6 / 7 | Platform, left / right end |
 | 8 / 9 | Soil, left / right edge |
+
+### Fonts (`font_regular.png`, `font_heading.png`)
+
+- One glyph per cell, in the order of the `"chars"` string in `assets.json`
+  (`ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'!-=.,:/?%()`). Lower case is drawn as
+  upper case; space isn't in the sheet.
+- Each glyph starts at the cell's left edge. The build measures each glyph's
+  width from its pixels (rightmost used column), so there must be no padding
+  on the left. Digits all advance by the width of `0`, so draw no digit wider
+  than `0`.
+- Use only colours 1–3 (the fill: 1 at the top, 3 at the bottom) and 15 (the
+  outline). The game makes gold and red text by shifting 1–3 to 4–6 or 7–9.
+- The build stops if the number of glyphs doesn't match `"chars"`.
+
+### UI kit
+
+| Sheet | Frame order |
+|---|---|
+| `card` | top-left, top, top-right, left, fill, right, bottom-left, bottom, bottom-right. The edges and fill repeat to make any size, so they must tile without seams; only the rounded outer corners (radius ≤ 3 px) may be transparent |
+| `button`, `pill` | left cap, middle, right cap (normal), then the same three pressed. The middle repeats horizontally |
+| `icons` | heart, empty heart, strawberry, flag, trophy, pause, speaker, speaker muted, down arrow |
+| `cal_target` | pending, done |
+
+`logo.png` leaves two 16×16 spots empty, at (15, 11) and (185, 11), where the
+game draws the bobbing `logo_berry`.
 
 ## Repainting the art
 
