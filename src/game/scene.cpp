@@ -1,3 +1,7 @@
+// Hot drawing code: the Arduino build uses -Os; optimise this file for speed.
+#if defined(ARDUINO)
+#pragma GCC optimize("O2")
+#endif
 #include "scene.h"
 
 #include <stdio.h>

@@ -153,6 +153,24 @@ void test_repeating_layer_odd_and_negative_scroll() {
     }
 }
 
+void test_repeating_layer_full_width_matches_pixel_reference() {
+    static uint8_t data[kScreenW / 2];
+    for (int i = 0; i < kScreenW / 2; ++i) data[i] = (uint8_t)((i * 37 + 11) % 256) & (i % 5 ? 0xFF : 0x00);
+    Image4 img{kScreenW, 1, 1, 4, data};
+    static IndexStrip s;
+    s.y0 = 0; s.h = 1;
+    const int scrolls[] = {0, 1, 2, 159, 318, 319, 320, 321, -7};
+    for (int t = 0; t < 9; ++t) {
+        fillRows(s, 0, 1, 9);
+        drawRepeatingLayer(s, img, 0, scrolls[t]);
+        const int start = ((scrolls[t] % kScreenW) + kScreenW) % kScreenW;
+        for (int x = 0; x < kScreenW; ++x) {
+            const uint8_t c = img.pixel(0, (start + x) % kScreenW, 0);
+            TEST_ASSERT_EQUAL_HEX8(c ? (0x40 | c) : 9, s.row(0)[x]);
+        }
+    }
+}
+
 void test_expand_odd_rows_distinct_palette() {
     static uint8_t idx[kScreenW * 3];
     for (int i = 0; i < kScreenW * 3; ++i) idx[i] = (uint8_t)(i * 7 + 3);
@@ -255,6 +273,7 @@ int main(int, char**) {
     RUN_TEST(test_repeating_layer_wraps_and_uses_bank);
     RUN_TEST(test_sprite_odd_x_clipped_left_and_right_flipped_or_not);
     RUN_TEST(test_repeating_layer_odd_and_negative_scroll);
+    RUN_TEST(test_repeating_layer_full_width_matches_pixel_reference);
     RUN_TEST(test_expand_odd_rows_distinct_palette);
     RUN_TEST(test_tilemap_uses_tile_image_size_and_scrolls);
     RUN_TEST(test_text_width_and_draw);
