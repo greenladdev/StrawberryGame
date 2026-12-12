@@ -139,10 +139,47 @@ void test_render_each_setting() {
     }
 }
 
+// Every pickup and hazard frame on the garden sky, for art review.
+struct LineupScene : gfx::Scene {
+    void drawStrip(gfx::IndexStrip& s) override {
+        gfx::fillRows(s, s.y0, s.h, gfx::bankIndex(6, 6));
+        const gfx::Image4* const rows[3][6] = {
+            {&assets::strawberry, &assets::golden, &assets::seed, &assets::sparkle, &assets::slug,
+             &assets::puddle},
+            {&assets::bramble, &assets::beetle, &assets::bird, &assets::bee, nullptr, nullptr},
+            {&assets::dragonfly, &assets::vine, nullptr, nullptr, nullptr, nullptr},
+        };
+        const int rowY[3] = {36, 80, 128};
+        for (int r = 0; r < 3; ++r) {
+            int x = 8;
+            for (const gfx::Image4* img : rows[r]) {
+                if (!img) continue;
+                for (int f = 0; f < img->frames; ++f) {
+                    gfx::drawSprite(s, *img, f, x, rowY[r]);
+                    x += img->w + 6;
+                }
+            }
+        }
+        for (int f = 0; f < assets::mia.frames; ++f) gfx::drawSprite(s, assets::mia, f, 8 + f * 20, 180);
+    }
+    bool hudDirty() const override { return true; }
+    const gfx::Palette& palette() const override { return assets::kSettingPalettes[0]; }
+};
+
+void test_render_lineup() {
+    gfx::Renderer r(cap);
+    LineupScene sc;
+    r.forceFullRedraw();
+    r.renderFrame(sc);
+    TEST_ASSERT_EQUAL(gfx::kPanelH, cap.rowsPushed);
+    cap.save("10_lineup");
+}
+
 int main(int, char**) {
     UNITY_BEGIN();
     RUN_TEST(test_render_all_screens);
     RUN_TEST(test_hud_only_redrawn_when_changed);
     RUN_TEST(test_render_each_setting);
+    RUN_TEST(test_render_lineup);
     return UNITY_END();
 }
