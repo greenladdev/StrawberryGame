@@ -264,6 +264,19 @@ void test_run_animation_speed_follows_scroll() {
     TEST_ASSERT_GREATER_THAN(changesSlow, changesFast);
 }
 
+// A long run must never overflow the run phase into an out-of-range frame
+// (it did after ~32768 px, i.e. ~2200 m, showing garbage sprite data).
+void test_run_animation_stays_in_range_on_long_runs() {
+    Player p;
+    p.placeOnSurface(80);
+    MiaAnim a;
+    for (int i = 0; i < 30 * 60 * 30; ++i) {   // 30 minutes at top speed
+        const uint8_t f = a.update(p, PHYS_SPEED_MAX, false);
+        if (f >= kMiaRunCount) TEST_FAIL_MESSAGE("run frame out of range");
+    }
+    TEST_ASSERT_TRUE(a.runPhase >= 0);
+}
+
 int main(int, char**) {
     UNITY_BEGIN();
     RUN_TEST(test_boot_to_calibrate_or_title);
@@ -282,5 +295,6 @@ int main(int, char**) {
     RUN_TEST(test_setting_fade_in_game);
     RUN_TEST(test_animation_states);
     RUN_TEST(test_run_animation_speed_follows_scroll);
+    RUN_TEST(test_run_animation_stays_in_range_on_long_runs);
     return UNITY_END();
 }

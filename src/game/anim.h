@@ -18,7 +18,7 @@ constexpr int kRunPxPerFrame = 6;      // run cycle advances one frame per 6 px
 constexpr int kSpinTicksPerFrame = 3;
 
 struct MiaAnim {
-    int32_t runPhase = 0;   // 16.16 px travelled while running
+    int32_t runPhase = 0;   // 16.16 px into the run cycle (wraps every cycle)
     uint8_t spinTicks = 0;  // > 0 while the double-jump spin plays
     uint8_t slideTick = 0;
 
@@ -39,7 +39,9 @@ struct MiaAnim {
             ++slideTick;
             return (uint8_t)(kMiaSlide0 + ((slideTick >> 2) & 1));
         }
-        runPhase += speed;
+        // Wrap to one full cycle so the 16.16 phase never overflows on long runs.
+        constexpr int32_t kCycle = (int32_t)kRunPxPerFrame * kMiaRunCount << 16;
+        runPhase = (runPhase + speed) % kCycle;
         return (uint8_t)(kMiaRun0 + ((runPhase >> 16) / kRunPxPerFrame) % kMiaRunCount);
     }
 };
