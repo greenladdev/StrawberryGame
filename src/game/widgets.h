@@ -23,7 +23,9 @@ inline void drawCard(gfx::IndexStrip& s, int xL, int yL, int wL, int hL) {
     drawCardPx(s, xL * 2, yL * 2, wL * 2, hL * 2);
 }
 
-bool buttonPressed(const Rect& r, bool touching, Point touch);
+// True while a held touch would fire r as a tap on release: it began inside r,
+// is still inside r, and hasn't been held longer than a tap allows.
+bool buttonPressed(const Rect& r, bool touching, Point touch, Point start, int heldTicks);
 // Glossy button filling logical rect r (r.h must be 15 for `button`).
 void drawButton(gfx::IndexStrip& s, const Rect& r, const char* label, bool pressed);
 // Pill-shaped icon button (22 px tall) centred in logical rect r.

@@ -49,6 +49,7 @@ InputFrame InputMapper::endTick() {
     out.slideHeld = (_zone == Zone::Slide);
     out.touching = (_zone != Zone::None);
     out.touch = _lastAt;
+    out.touchStart = _downAt;
     _f = InputFrame{};
     return out;
 }

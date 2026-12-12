@@ -37,7 +37,6 @@ private:
     uint32_t _lastScore = 0xFFFFFFFF;
     int _lastLives = -1, _lastMetres = -1;
     GameState _lastState = GameState::Calibrate;
-    bool _lastPausePressed = false;
 };
 
 }  // namespace mia

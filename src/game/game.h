@@ -58,6 +58,8 @@ public:
     uint32_t tick() const { return _tick; }
     bool touching() const { return _touching; }
     Point touchPoint() const { return _touch; }
+    Point touchStart() const { return _touchStart; }
+    int touchTicks() const { return _touchTicks; }   // ticks the current touch has been held
     int cameraX() const { return (int)(_camX >> 16); }
     // Camera in screen px (half logical px), for smooth scrolling.
     int cameraScreenX() const { return (int)(_camX >> 15); }
@@ -105,6 +107,8 @@ private:
     uint32_t _tick = 0;
     bool _touching = false;
     Point _touch{0, 0};
+    Point _touchStart{0, 0};
+    int _touchTicks = 0;
     int64_t _camX = 0;
     int32_t _speed = 0;
     Player _player;

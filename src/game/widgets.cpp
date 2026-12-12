@@ -9,8 +9,8 @@ enum CardPiece { kTL, kT, kTR, kL, kFill, kR, kBL, kB, kBR };
 
 // Button / pill art: rows of the lip under the face (normal frames).
 constexpr int kButtonLip = 4, kPillLip = 3;
-constexpr int kPressDrop = 2;
-constexpr int kPillMaxW = 36;   // leaves a margin inside the pause zone at the screen edge   // the pressed frames sit this much lower
+constexpr int kPressDrop = 2;   // the pressed frames sit this much lower
+constexpr int kPillMaxW = 36;   // leaves a margin inside the pause zone at the screen edge
 
 static_assert(assets::card_w == kPiece && assets::card_h == kPiece && assets::card_frames == 9,
               "card.png: nine 8x8 pieces");
@@ -55,6 +55,7 @@ void centredText(gfx::IndexStrip& s, int y, const char* t, const gfx::Font& f, g
 
 void centredTextIn(gfx::IndexStrip& s, int x, int w, int y, const char* t, const gfx::Font& f,
                    gfx::TextColour c) {
+    if (y >= s.y0 + s.h || y + f.sheet->h <= s.y0) return;   // not in this strip
     gfx::drawText(s, x + (w - gfx::textWidth(t, f)) / 2, y, t, f, c);
 }
 
@@ -91,8 +92,9 @@ void drawCardPx(gfx::IndexStrip& s, int x, int y, int w, int h, bool vines) {
     }
 }
 
-bool buttonPressed(const Rect& r, bool touching, Point touch) {
-    return touching && r.contains(touch.x, touch.y);
+bool buttonPressed(const Rect& r, bool touching, Point touch, Point start, int heldTicks) {
+    return touching && heldTicks <= kTapMaxTicks && r.contains(touch.x, touch.y) &&
+           r.contains(start.x, start.y);
 }
 
 void drawButton(gfx::IndexStrip& s, const Rect& r, const char* label, bool pressed) {

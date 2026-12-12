@@ -48,7 +48,7 @@ int textWidth(const char* text, const Font& f) {
 }
 
 int drawText(IndexStrip& s, int x, int y, const char* text, const Font& f, TextColour c) {
-    if (y >= s.y0 + s.h || y + f.sheet->h <= s.y0) return x + textWidth(text, f);
+    if (y >= s.y0 + s.h || y + f.sheet->h <= s.y0) return x;   // not in this strip
     bool any = false;
     for (const char* p = text; *p; ++p) {
         if (*p == ' ') {

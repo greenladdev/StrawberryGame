@@ -85,6 +85,7 @@ void test_render_all_screens() {
         InputFrame held;
         held.touching = true;
         held.touch = Point{(int16_t)(kStartButton.x + 4), (int16_t)(kStartButton.y + 4)};
+        held.touchStart = held.touch;
         g.update(held);
         shot(r, sc, "1c_title_pressed");
         TEST_ASSERT_EQUAL(GameState::Title, g.state());
@@ -116,6 +117,7 @@ void test_render_all_screens() {
         InputFrame held;
         held.touching = true;
         held.touch = Point{(int16_t)(kResumeButton.x + 4), (int16_t)(kResumeButton.y + 4)};
+        held.touchStart = held.touch;
         g.update(held);
         shot(r, sc, "4b_paused_pressed");
         TEST_ASSERT_EQUAL(GameState::Paused, g.state());
@@ -245,9 +247,14 @@ void test_card_covers_exactly_its_rect() {
 // A button draws pressed only while a touch is inside its rect.
 void test_button_pressed_state_follows_touch() {
     const Rect r = kStartButton;
-    TEST_ASSERT_TRUE(buttonPressed(r, true, Point{(int16_t)(r.x + 1), (int16_t)(r.y + 1)}));
-    TEST_ASSERT_FALSE(buttonPressed(r, false, Point{(int16_t)(r.x + 1), (int16_t)(r.y + 1)}));
-    TEST_ASSERT_FALSE(buttonPressed(r, true, Point{(int16_t)(r.x + r.w), r.y}));
+    const Point in{(int16_t)(r.x + 1), (int16_t)(r.y + 1)};
+    const Point out{(int16_t)(r.x + r.w), r.y};
+    TEST_ASSERT_TRUE(buttonPressed(r, true, in, in, 1));
+    TEST_ASSERT_FALSE(buttonPressed(r, false, in, in, 1));
+    TEST_ASSERT_FALSE(buttonPressed(r, true, out, in, 1));               // finger slid off
+    TEST_ASSERT_FALSE(buttonPressed(r, true, in, out, 1));               // touch began outside: no tap
+    TEST_ASSERT_TRUE(buttonPressed(r, true, in, in, kTapMaxTicks));
+    TEST_ASSERT_FALSE(buttonPressed(r, true, in, in, kTapMaxTicks + 1));  // held too long: no tap
 }
 
 void test_title_sparkle_follows_tick() {

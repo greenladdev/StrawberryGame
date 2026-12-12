@@ -167,8 +167,21 @@ class Png2cTest(unittest.TestCase):
                       "chars": "ABC"}],
                     palettes([bank(0, all=GARDEN)]), "3 chars but 2 frames")
 
+    def test_font_chars_must_be_unique_printable_upper_ascii(self):
+        for chars, needle in (("A ", "space"), ("Aa", "lower"), ("AA", "twice"), ("A\u00e9", "printable ASCII")):
+            self.png("f.png", 8, 2, {(0, 0): 1, (4, 0): 1})
+            self.errors([{"name": "f", "file": "sprites/f.png", "frame_w": 4, "frame_h": 2,
+                          "chars": chars}],
+                        palettes([bank(0, all=GARDEN)]), needle)
+
+    def test_font_rejects_empty_glyph(self):
+        self.png("f.png", 8, 2, {(0, 0): 1})
+        self.errors([{"name": "f", "file": "sprites/f.png", "frame_w": 4, "frame_h": 2,
+                      "chars": "AB"}],
+                    palettes([bank(0, all=GARDEN)]), "'B' is empty")
+
     def test_font_chars_are_escaped(self):
-        self.png("f.png", 8, 2)
+        self.png("f.png", 8, 2, {(0, 0): 1, (4, 0): 1})
         self.write([{"name": "f", "file": "sprites/f.png", "frame_w": 4, "frame_h": 2,
                      "chars": "\\\""}],
                    palettes([bank(0, all=GARDEN)]))

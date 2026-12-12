@@ -69,6 +69,8 @@ void Game::update(const InputFrame& in) {
     ++_tick;
     _touching = in.touching;
     _touch = in.touch;
+    _touchStart = in.touchStart;
+    _touchTicks = in.touching ? (_touchTicks < 1000 ? _touchTicks + 1 : _touchTicks) : 0;
     _fader.tick();
 
     switch (_state) {

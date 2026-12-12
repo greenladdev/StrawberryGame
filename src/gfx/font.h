@@ -20,7 +20,8 @@ struct Font {
 enum class TextColour : uint8_t { White = 0, Gold = 3, Red = 6 };
 
 int textWidth(const char* text, const Font& f);
-// Draws text with its top-left corner at (x, y). Returns the x after the text.
+// Draws text with its top-left corner at (x, y). Returns the x after the text,
+// or x itself if the text misses the strip.
 int drawText(IndexStrip& s, int x, int y, const char* text, const Font& f, TextColour c);
 
 }  // namespace gfx

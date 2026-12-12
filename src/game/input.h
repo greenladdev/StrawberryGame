@@ -22,6 +22,7 @@ constexpr Rect kSlideZone{0, 60, 80, 60};
 // Pause icon, top-right of the HUD (a generous target).
 constexpr Rect kPauseZone{140, 0, 20, 16};
 constexpr uint32_t kTapMaxMs = 500;
+constexpr int kTapMaxTicks = (int)(kTapMaxMs * 30 / 1000);   // at 30 ticks per second
 
 struct Tap {
     Point down, up;
@@ -40,6 +41,7 @@ struct InputFrame {
     // any mode
     bool touching = false;     // a finger is down at the end of the tick
     Point touch{0, 0};         // its latest position (logical px) while touching
+    Point touchStart{0, 0};    // where it touched down
     // menu
     static constexpr int kMaxTaps = 4;
     uint8_t tapCount = 0;

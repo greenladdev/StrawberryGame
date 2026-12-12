@@ -311,11 +311,13 @@ void test_input_reports_held_touch_position() {
     TEST_ASSERT_TRUE(f.touching);
     TEST_ASSERT_EQUAL(60, f.touch.x);
     TEST_ASSERT_EQUAL(50, f.touch.y);
+    TEST_ASSERT_EQUAL(60, f.touchStart.x);
     TEST_ASSERT_EQUAL(0, f.tapCount);              // no tap until release
     m.onEvent(ev(TouchEventType::Move, 64, 52, 30));
     f = m.endTick();
     TEST_ASSERT_TRUE(f.touching);
     TEST_ASSERT_EQUAL(64, f.touch.x);
+    TEST_ASSERT_EQUAL(60, f.touchStart.x);   // start stays at touch-down
     m.onEvent(ev(TouchEventType::Up, 64, 52, 60));
     f = m.endTick();
     TEST_ASSERT_FALSE(f.touching);
@@ -341,8 +343,14 @@ void test_game_keeps_last_touch() {
     g.update(f);
     TEST_ASSERT_TRUE(g.touching());
     TEST_ASSERT_EQUAL(70, g.touchPoint().x);
+    TEST_ASSERT_EQUAL(1, g.touchTicks());
+    f.touchStart = Point{60, 50};
+    g.update(f);
+    TEST_ASSERT_EQUAL(2, g.touchTicks());
+    TEST_ASSERT_EQUAL(60, g.touchStart().x);
     g.update(InputFrame{});
     TEST_ASSERT_FALSE(g.touching());
+    TEST_ASSERT_EQUAL(0, g.touchTicks());
 }
 
 int main(int, char**) {

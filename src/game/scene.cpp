@@ -96,9 +96,8 @@ void GameScene::prepare() {
     } else {
         _hudDirty = st != _lastState || _g.score().total() != _lastScore ||
                     _g.lives() != _lastLives || _g.score().metres() != _lastMetres ||
-                    _g.paletteFading() || pressed(kPauseZone) != _lastPausePressed;
+                    _g.paletteFading();
     }
-    _lastPausePressed = pressed(kPauseZone);
     _lastState = st;
     _lastScore = _g.score().total();
     _lastLives = _g.lives();
@@ -194,7 +193,7 @@ void GameScene::drawWorld(IndexStrip& s, bool clipHud) {
 }
 
 bool GameScene::pressed(const Rect& r) const {
-    return buttonPressed(r, _g.touching(), _g.touchPoint());
+    return buttonPressed(r, _g.touching(), _g.touchPoint(), _g.touchStart(), _g.touchTicks());
 }
 
 void GameScene::drawHud(IndexStrip& s) {
@@ -211,7 +210,7 @@ void GameScene::drawHud(IndexStrip& s) {
     drawIcon(s, kIconFlag, 196, iy);
     snprintf(buf, sizeof buf, "%dM", _g.score().metres());
     gfx::drawText(s, 216, ty, buf, kFontRegular, TextColour::Gold);
-    if (_g.state() == GameState::Playing) drawIconButton(s, kPauseZone, kIconPause, pressed(kPauseZone));
+    if (_g.state() == GameState::Playing) drawIconButton(s, kPauseZone, kIconPause, false);   // pausing fires on touch-down
 }
 
 void GameScene::drawTitle(IndexStrip& s) {

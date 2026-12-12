@@ -99,6 +99,20 @@ def bank_palettes(pals):
     return full, defined
 
 
+def check_font_chars(file, chars):
+    """Font characters: printable ASCII, no space or lower case (drawn specially), no repeats."""
+    seen = set()
+    for ch in chars:
+        if not (" " < ch <= "~"):
+            raise AssetError(f"{file}: font chars must be printable ASCII, got {ch!r}"
+                             + (" (space is drawn by the game, not the sheet)" if ch == " " else ""))
+        if ch.islower():
+            raise AssetError(f"{file}: font chars can't be lower case ({ch!r}); lower case draws as upper")
+        if ch in seen:
+            raise AssetError(f"{file}: font char {ch!r} appears twice")
+        seen.add(ch)
+
+
 def glyph_widths(data, w, h, frames):
     """Rightmost non-empty column + 1 for each frame of packed 4bpp data (0 if empty)."""
     out = []
@@ -149,7 +163,11 @@ def build(src, out):
             chars = e["chars"]
             if len(chars) != n:
                 raise AssetError(f"{e['file']}: {len(chars)} chars but {n} frames")
+            check_font_chars(e["file"], chars)
             widths = glyph_widths(data, w, hh, n)
+            for ch, gw in zip(chars, widths):
+                if gw == 0:
+                    raise AssetError(f"{e['file']}: glyph {ch!r} is empty")
             h.append(f"extern const uint8_t {name}_widths[{n}];")
             h.append(f"extern const char {name}_chars[];")
             c.append(f"const uint8_t {name}_widths[{n}] = {{{', '.join(str(x) for x in widths)}}};")
