@@ -205,24 +205,55 @@ void test_tilemap_uses_tile_image_size_and_scrolls() {
 }
 
 // ---- font --------------------------------------------------------------------
-void test_text_width_and_draw() {
-    TEST_ASSERT_EQUAL(4 * 3 - 1, textWidth("ABC"));
-    static IndexStrip s;
-    s.y0 = 0; s.h = 8;
-    fillRows(s, 0, 8, 0);
-    drawText(s, 0, 0, "1", 7);
-    TEST_ASSERT_EQUAL(7, s.row(0)[1]);
-    TEST_ASSERT_EQUAL(0, s.row(0)[0]);
-    TEST_ASSERT_EQUAL(7, s.row(4)[0]);
+// Two-glyph test font: 'A' is 3 px wide (fill 1, outline 15), 'B' is 2 px wide (fill 2).
+static const uint8_t kFontPx[] = {
+    // frame 'A' (4x2): row0 1,1,15,0  row1 3,0,0,0
+    0x11, 0xF0, 0x30, 0x00,
+    // frame 'B' (4x2): row0 2,2,0,0   row1 0,0,0,0
+    0x22, 0x00, 0x00, 0x00,
+};
+static const uint8_t kFontW[] = {3, 2};
+static const Image4 kFontSheet{4, 2, 2, 13, kFontPx};
+static const Font kTestFont{&kFontSheet, "AB", kFontW, 1, 3};
+
+void test_text_width_sums_glyphs_spacing_and_spaces() {
+    TEST_ASSERT_EQUAL(0, textWidth("", kTestFont));
+    TEST_ASSERT_EQUAL(3, textWidth("A", kTestFont));
+    TEST_ASSERT_EQUAL(3 + 1 + 2, textWidth("AB", kTestFont));
+    TEST_ASSERT_EQUAL(3 + 1 + 3 + 1 + 2, textWidth("A B", kTestFont));
+    TEST_ASSERT_EQUAL(3 + 1 + 2, textWidth("ab", kTestFont));   // lower case maps to upper
+    TEST_ASSERT_EQUAL(3, textWidth("A#", kTestFont));           // unknown chars are skipped
 }
 
-void test_text_shadow_offset_is_one_logical_pixel() {
+void test_draw_text_places_glyphs_and_shifts_only_fill_colours() {
     static IndexStrip s;
-    s.y0 = 0; s.h = 16;
-    fillRows(s, 0, 16, 0);
-    drawTextShadow(s, 0, 0, ".", 7, 3, 2);   // '.' = one block at row 4, col 1
-    TEST_ASSERT_EQUAL(7, s.row(8)[2]);
-    TEST_ASSERT_EQUAL(3, s.row(8 + kScale + 1)[2 + kScale + 1]);
+    s.y0 = 0; s.h = 2;
+    fillRows(s, 0, 2, 9);
+    const int end = drawText(s, 10, 0, "AB", kTestFont, TextColour::Gold);
+    TEST_ASSERT_EQUAL(10 + 3 + 1 + 2, end);
+    TEST_ASSERT_EQUAL_HEX8(0xD4, s.row(0)[10]);   // fill 1 + 3 (gold), bank 13
+    TEST_ASSERT_EQUAL_HEX8(0xD4, s.row(0)[11]);
+    TEST_ASSERT_EQUAL_HEX8(0xDF, s.row(0)[12]);   // outline unchanged
+    TEST_ASSERT_EQUAL_HEX8(9, s.row(0)[13]);      // transparent / spacing
+    TEST_ASSERT_EQUAL_HEX8(0xD6, s.row(1)[10]);   // fill 3 + 3
+    TEST_ASSERT_EQUAL_HEX8(0xD5, s.row(0)[14]);   // 'B' fill 2 + 3
+    fillRows(s, 0, 2, 9);
+    drawText(s, 0, 0, "A", kTestFont, TextColour::Red);
+    TEST_ASSERT_EQUAL_HEX8(0xD7, s.row(0)[0]);    // fill 1 + 6 (red)
+    fillRows(s, 0, 2, 9);
+    drawText(s, 0, 0, "A", kTestFont, TextColour::White);
+    TEST_ASSERT_EQUAL_HEX8(0xD1, s.row(0)[0]);
+}
+
+void test_draw_text_clips_at_screen_edges() {
+    static IndexStrip s;
+    s.y0 = 0; s.h = 2;
+    fillRows(s, 0, 2, 9);
+    drawText(s, -1, 0, "A", kTestFont, TextColour::White);        // column 0 off screen
+    TEST_ASSERT_EQUAL_HEX8(0xD1, s.row(0)[0]);
+    TEST_ASSERT_EQUAL_HEX8(0xDF, s.row(0)[1]);
+    drawText(s, kScreenW - 1, 0, "A", kTestFont, TextColour::White);
+    TEST_ASSERT_EQUAL_HEX8(0xD1, s.row(0)[kScreenW - 1]);         // no write past the row
 }
 
 // ---- renderer --------------------------------------------------------------------
@@ -276,8 +307,9 @@ int main(int, char**) {
     RUN_TEST(test_repeating_layer_full_width_matches_pixel_reference);
     RUN_TEST(test_expand_odd_rows_distinct_palette);
     RUN_TEST(test_tilemap_uses_tile_image_size_and_scrolls);
-    RUN_TEST(test_text_width_and_draw);
-    RUN_TEST(test_text_shadow_offset_is_one_logical_pixel);
+    RUN_TEST(test_text_width_sums_glyphs_spacing_and_spaces);
+    RUN_TEST(test_draw_text_places_glyphs_and_shifts_only_fill_colours);
+    RUN_TEST(test_draw_text_clips_at_screen_edges);
     RUN_TEST(test_renderer_skips_clean_hud);
     RUN_TEST(test_renderer_memory_budget);
     return UNITY_END();

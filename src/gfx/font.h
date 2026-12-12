@@ -1,20 +1,26 @@
-// Tiny 3x5 pixel font on a 4x6 cell. Upper case, digits and a little
-// punctuation; lower-case letters are drawn as upper case.
+// Proportional bitmap fonts drawn from a 4bpp glyph sheet (one glyph per
+// frame, left-aligned in its cell). Glyphs are painted with fill colours 1-3;
+// TextColour shifts those to 4-6 (gold) or 7-9 (red). Other colours (the
+// outline) are drawn unchanged. Lower-case letters draw as upper case;
+// characters missing from the font are skipped. Coordinates are screen px.
 #pragma once
 #include <stdint.h>
 #include "image.h"
 
 namespace gfx {
 
-constexpr int kFontCellW = 4;
-constexpr int kFontCellH = 6;
+struct Font {
+    const Image4* sheet;
+    const char* chars;       // the character in each frame, in order
+    const uint8_t* widths;   // advance width of each frame, without spacing
+    int spacing;             // px between glyphs
+    int spaceWidth;          // advance for ' '
+};
 
-int textWidth(const char* text, int scale = 1);
+enum class TextColour : uint8_t { White = 0, Gold = 3, Red = 6 };
+
+int textWidth(const char* text, const Font& f);
 // Draws text with its top-left corner at (x, y). Returns the x after the text.
-int drawText(IndexStrip& s, int x, int y, const char* text, uint8_t colour, int scale = 1);
-// Draws text with a drop shadow in `shadow` (drawn first), offset by one
-// logical pixel (kScale screen pixels) at any scale.
-int drawTextShadow(IndexStrip& s, int x, int y, const char* text, uint8_t colour,
-                   uint8_t shadow, int scale = 1);
+int drawText(IndexStrip& s, int x, int y, const char* text, const Font& f, TextColour c);
 
 }  // namespace gfx

@@ -21,6 +21,8 @@
     {"name": "clouds",      "file": "tiles/clouds.png",       "frame_w": 320, "frame_h": 64, "frames": 1,  "bank": 7},
     {"name": "far_hills",   "file": "tiles/far_hills.png",    "frame_w": 320, "frame_h": 80, "frames": 1,  "bank": 8},
     {"name": "near_hills",  "file": "tiles/near_hills.png",   "frame_w": 320, "frame_h": 64, "frames": 1,  "bank": 9},
-    {"name": "hedge",       "file": "tiles/hedge.png",        "frame_w": 320, "frame_h": 48, "frames": 1,  "bank": 10}
+    {"name": "hedge",       "file": "tiles/hedge.png",        "frame_w": 320, "frame_h": 48, "frames": 1,  "bank": 10},
+    {"name": "font_regular", "file": "ui/font_regular.png", "frame_w": 10, "frame_h": 12, "frames": 48, "bank": 13, "chars": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'!-=.,:/?%()"},
+    {"name": "font_heading", "file": "ui/font_heading.png", "frame_w": 16, "frame_h": 20, "frames": 48, "bank": 13, "chars": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'!-=.,:/?%()"}
   ]
 }

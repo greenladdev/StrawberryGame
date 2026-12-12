@@ -29,7 +29,7 @@ import sys
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from art import backgrounds, common, mia, objects  # noqa: E402
+from art import backgrounds, common, font, mia, objects  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "assets_src")
@@ -158,6 +158,8 @@ def main():
         "bee":        (lambda: objects.bee(), "sprites", 4),
         "dragonfly":  (lambda: objects.dragonfly(), "sprites", 4),
         "vine":       (lambda: objects.vine(), "sprites", 5),
+        "font_regular": (lambda: font.regular(), "ui", 13),
+        "font_heading": (lambda: font.heading(), "ui", 13),
     }
     for name, (make, sub, bank) in banked.items():
         if args.only and name not in args.only:

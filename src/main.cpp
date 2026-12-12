@@ -9,6 +9,7 @@
 #include "assets/assets.h"
 #include "assets/chunks.h"
 #include "audio/sfx.h"
+#include "game/fonts.h"
 #include "game/game.h"
 #include "game/input.h"
 #include "game/persist.h"
@@ -181,7 +182,7 @@ void loop() {
     if (game->state() != mia::GameState::Calibrate) {
         scene->prepare();
 #if defined(CYD_FPS_OVERLAY)
-        renderer.setOverlay(stats.text);
+        renderer.setOverlay(stats.text, &mia::kFontRegular);
 #endif
         renderer.renderFrame(*scene);
     }

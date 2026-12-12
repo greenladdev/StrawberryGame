@@ -4,6 +4,7 @@
 #pragma once
 #include <stdint.h>
 #include "expand.h"
+#include "font.h"
 #include "image.h"
 #include "palette.h"
 #include "screen.h"
@@ -41,8 +42,8 @@ public:
     void renderFrame(Scene& scene);
     void forceFullRedraw() { _forceHud = true; }
 
-    // Debug overlay text (FPS etc.) drawn at the bottom-left of the screen.
-    void setOverlay(const char* text) { _overlay = text; }
+    // Debug text drawn over the bottom-left of the last strip (null = none).
+    void setOverlay(const char* text, const Font* font) { _overlay = text; _overlayFont = font; }
 
     // Strips pushed in the last frame (HUD skipped => 8, else 9).
     int lastStripCount() const { return _lastStrips; }
@@ -59,6 +60,7 @@ private:
     bool _forceHud = true;
     int _lastStrips = 0;
     const char* _overlay = nullptr;
+    const Font* _overlayFont = nullptr;
 };
 
 }  // namespace gfx

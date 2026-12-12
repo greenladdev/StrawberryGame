@@ -7,11 +7,11 @@ void Renderer::renderStrip(Scene& scene, const PanelPalette& pal, int y0, int ro
     _strip.y0 = y0;
     _strip.h = rows;
     scene.drawStrip(_strip);
-    if (last && _overlay) {
-        const int y = kScreenH - (kFontCellH + 1) * kScale;
-        fillRect(_strip, 0, y - kScale, textWidth(_overlay, kScale) + 2 * kScale,
-                 (kFontCellH + 1) * kScale, 15);
-        drawText(_strip, kScale, y, _overlay, 11, kScale);
+    if (last && _overlay && _overlayFont) {
+        const int h = _overlayFont->sheet->h;
+        const int y = kScreenH - h - 2;
+        fillRect(_strip, 0, y - 2, textWidth(_overlay, *_overlayFont) + 6, h + 4, 15);
+        drawText(_strip, 3, y, _overlay, *_overlayFont, TextColour::White);
     }
     uint16_t* out = _presenter.buffer(_next);
     expandStrip(_strip.px, rows, pal, out);

@@ -8,7 +8,7 @@
 #include <string.h>
 
 #include "assets/assets.h"
-#include "gfx/font.h"
+#include "fonts.h"
 #include "gfx/tilemap.h"
 #include "ui.h"
 
@@ -18,7 +18,7 @@ namespace {
 using gfx::IndexStrip;
 
 // Bank-0 palette indices (see assets_src/README.md).
-constexpr uint8_t kRed = 8, kDarkRed = 9, kGold = 10, kWhite = 11, kOutline = 15;
+constexpr uint8_t kRed = 8, kDarkRed = 9, kWhite = 11, kOutline = 15;
 
 // The art must match the gameplay sizes (png2c emits the image sizes). A
 // repainted sheet with the wrong size or frame count fails here, not on screen.
@@ -75,16 +75,14 @@ void rectL(IndexStrip& s, int x, int y, int w, int h, uint8_t c) {
 void spriteL(IndexStrip& s, const gfx::Image4& img, int frame, int x, int y) {
     gfx::drawSprite(s, img, frame, S(x), S(y));
 }
-void textL(IndexStrip& s, int x, int y, const char* t, uint8_t c, int scale = 1) {
-    gfx::drawText(s, S(x), S(y), t, c, S(scale));
+using gfx::TextColour;
+// Text at logical (x, y), drawn in screen px.
+void textL(IndexStrip& s, int x, int y, const char* t, const gfx::Font& f, TextColour c) {
+    gfx::drawText(s, S(x), S(y), t, f, c);
 }
-void textShadowL(IndexStrip& s, int x, int y, const char* t, uint8_t c, uint8_t sh, int scale = 1) {
-    gfx::drawTextShadow(s, S(x), S(y), t, c, sh, S(scale));
-}
-void centredText(IndexStrip& s, int y, const char* t, uint8_t c, int scale = 1, int shadow = -1) {
-    const int x = (gfx::kLogicalW - gfx::textWidth(t, scale)) / 2;
-    if (shadow >= 0) textShadowL(s, x, y, t, c, (uint8_t)shadow, scale);
-    else textL(s, x, y, t, c, scale);
+// Text centred horizontally on the screen at screen row y.
+void centred(IndexStrip& s, int y, const char* t, const gfx::Font& f, TextColour c) {
+    gfx::drawText(s, (gfx::kScreenW - gfx::textWidth(t, f)) / 2, y, t, f, c);
 }
 
 class LevelTiles : public gfx::TileSource {
@@ -205,13 +203,13 @@ void GameScene::drawHud(IndexStrip& s) {
     gfx::fillRows(s, s.y0, s.h, kOutline);
     char buf[16];
     snprintf(buf, sizeof buf, "%lu", (unsigned long)_g.score().total());
-    textL(s, 3, 5, buf, kWhite);
+    textL(s, 3, 5, buf, kFontRegular, TextColour::White);
     for (int i = 0; i < kStartLives; ++i) {
         if (i < _g.lives()) spriteL(s, assets::heart, 0, 48 + i * 9, 4);
         else rectL(s, 50 + i * 9, 7, 4, 2, kDarkRed);   // empty heart slot
     }
     snprintf(buf, sizeof buf, "%dM", _g.score().metres());
-    textL(s, 92, 5, buf, kGold);
+    textL(s, 92, 5, buf, kFontRegular, TextColour::Gold);
     if (_g.state() == GameState::Playing) spriteL(s, assets::pause_icon, 0, 148, 4);
 }
 
@@ -219,8 +217,9 @@ void GameScene::drawButton(IndexStrip& s, const Rect& r, const char* label) {
     rectL(s, r.x, r.y, r.w, r.h, kOutline);
     rectL(s, r.x + 1, r.y + 1, r.w - 2, r.h - 2, kRed);
     rectL(s, r.x + 1, r.y + r.h - 3, r.w - 2, 2, kDarkRed);   // bevel
-    const int tx = r.x + (r.w - gfx::textWidth(label)) / 2;
-    textShadowL(s, tx, r.y + (r.h - 6) / 2, label, kWhite, kDarkRed);
+    const int tx = S(r.x) + (S(r.w) - gfx::textWidth(label, kFontRegular)) / 2;
+    const int ty = S(r.y) + (S(r.h) - kFontRegular.sheet->h) / 2;
+    gfx::drawText(s, tx, ty, label, kFontRegular, TextColour::White);
 }
 
 void GameScene::drawPanel(IndexStrip& s, int x, int y, int w, int h) {
@@ -232,15 +231,15 @@ void GameScene::drawPanel(IndexStrip& s, int x, int y, int w, int h) {
 void GameScene::drawTitle(IndexStrip& s) {
     spriteL(s, assets::logo_berry, 0, 30, 6);
     spriteL(s, assets::logo_berry, 0, 114, 6);
-    centredText(s, 6, "MIA'S", kRed, 3, kOutline);
-    centredText(s, 26, "STRAWBERRY ADVENTURE", kWhite, 1, kOutline);
+    centred(s, 12, "MIA'S", kFontHeading, TextColour::Red);
+    centred(s, 50, "STRAWBERRY ADVENTURE", kFontRegular, TextColour::White);
     char buf[24];
     snprintf(buf, sizeof buf, "BEST %lu", (unsigned long)_g.highScore());
-    centredText(s, 36, buf, kGold, 1, kOutline);
+    centred(s, 70, buf, kFontRegular, TextColour::Gold);
     drawButton(s, kStartButton, "START");
     drawButton(s, kMuteButton, _g.muted() ? "MUTE" : "SND");
-    centredText(s, 103, "TAP = JUMP", kWhite, 1, kOutline);
-    centredText(s, 111, "HOLD BOTTOM-LEFT = SLIDE", kWhite, 1, kOutline);
+    centred(s, 204, "TAP = JUMP", kFontRegular, TextColour::White);
+    centred(s, 220, "HOLD BOTTOM-LEFT = SLIDE", kFontRegular, TextColour::White);
 }
 
 void GameScene::drawSlideHint(IndexStrip& s) {
@@ -251,12 +250,12 @@ void GameScene::drawSlideHint(IndexStrip& s) {
         rectL(s, x, z.y + z.h - 1, 1, 1, kWhite);
     }
     for (int y = z.y; y < z.y + z.h; y += 4) rectL(s, z.x + z.w - 1, y, 1, 1, kWhite);
-    textShadowL(s, 22, z.y + 4, "SLIDE", kWhite, kOutline);
+    textL(s, 22, z.y + 4, "SLIDE", kFontRegular, TextColour::White);
 }
 
 void GameScene::drawPause(IndexStrip& s) {
     drawPanel(s, 40, 34, 80, 50);
-    centredText(s, 42, "PAUSED", kWhite, 2, kRed);
+    centred(s, 80, "PAUSED", kFontHeading, TextColour::White);
     drawButton(s, kResumeButton, "RESUME");
 }
 
@@ -264,20 +263,20 @@ void GameScene::drawGameOver(IndexStrip& s) {
     drawPanel(s, 16, 20, 128, 92);
     const bool blink = (_g.tick() >> 3) & 1;
     if (_g.newHighScore()) {
-        if (blink) centredText(s, 26, "NEW HIGH SCORE!", kGold, 1, kRed);
+        if (blink) centred(s, 50, "NEW HIGH SCORE!", kFontHeading, TextColour::Gold);
     } else {
-        centredText(s, 26, "GAME OVER", kWhite, 1, kRed);
+        centred(s, 50, "GAME OVER", kFontHeading, TextColour::White);
     }
     char buf[32];
     snprintf(buf, sizeof buf, "%lu", (unsigned long)_g.score().total());
-    centredText(s, 36, buf, kGold, 2, kDarkRed);
+    centred(s, 74, buf, kFontHeading, TextColour::Gold);
     snprintf(buf, sizeof buf, "DISTANCE  %dM", _g.score().metres());
-    textL(s, 30, 54, buf, kWhite);
+    textL(s, 30, 54, buf, kFontRegular, TextColour::White);
     snprintf(buf, sizeof buf, "BERRIES   %d", _g.score().strawberries());
-    textL(s, 30, 62, buf, kWhite);
+    textL(s, 30, 62, buf, kFontRegular, TextColour::White);
     spriteL(s, assets::strawberry, 0, 112, 60);
     snprintf(buf, sizeof buf, "BEST      %lu", (unsigned long)_g.highScore());
-    textL(s, 30, 72, buf, kGold);
+    textL(s, 30, 72, buf, kFontRegular, TextColour::Gold);
     drawButton(s, kRetryButton, "RETRY");
     drawButton(s, kTitleButton, "TITLE");
 }
