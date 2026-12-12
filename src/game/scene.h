@@ -23,15 +23,15 @@ private:
     void drawTitle(gfx::IndexStrip& s);
     void drawPause(gfx::IndexStrip& s);
     void drawGameOver(gfx::IndexStrip& s);
-    void drawButton(gfx::IndexStrip& s, const Rect& r, const char* label);
-    void drawPanel(gfx::IndexStrip& s, int x, int y, int w, int h);
     void drawSlideHint(gfx::IndexStrip& s);
+    bool pressed(const Rect& r) const;
 
     const Game& _g;
     bool _hudDirty = true;
     uint32_t _lastScore = 0xFFFFFFFF;
     int _lastLives = -1, _lastMetres = -1;
     GameState _lastState = GameState::Calibrate;
+    bool _lastPausePressed = false;
 };
 
 }  // namespace mia

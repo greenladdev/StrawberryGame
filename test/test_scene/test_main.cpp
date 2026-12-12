@@ -11,6 +11,7 @@
 #include "game/game.h"
 #include "game/scene.h"
 #include "game/ui.h"
+#include "game/widgets.h"
 #include "gfx/renderer.h"
 
 using namespace mia;
@@ -97,11 +98,38 @@ void test_render_all_screens() {
     p.pausePressed = true;
     g.update(p);
     shot(r, sc, "4_paused");
+    {
+        // A finger held on RESUME draws it pressed; a held touch is not a tap.
+        InputFrame held;
+        held.touching = true;
+        held.touch = Point{(int16_t)(kResumeButton.x + 4), (int16_t)(kResumeButton.y + 4)};
+        g.update(held);
+        shot(r, sc, "4b_paused_pressed");
+        TEST_ASSERT_EQUAL(GameState::Paused, g.state());
+        g.update(InputFrame{});
+    }
     g.update(tapAt(kResumeButton));
 
     for (int i = 0; i < 30 * 600 && g.state() == GameState::Playing; ++i) g.update(InputFrame{});
     for (int i = 0; i < 8; ++i) g.update(InputFrame{});
     shot(r, sc, "5_game_over");
+    TEST_ASSERT_FALSE(g.newHighScore());
+}
+
+void test_render_new_high_score() {
+    MemoryStore st;
+    st.hi = 0;
+    Game g(ga(), st, seed);
+    GameScene sc(g);
+    gfx::Renderer r(cap);
+    g.begin(false);
+    g.update(tapAt(kStartButton));
+    for (int i = 0; i < 30 * 600 && g.state() == GameState::Playing; ++i) g.update(InputFrame{});
+    TEST_ASSERT_EQUAL(GameState::GameOver, g.state());
+    TEST_ASSERT_TRUE(g.newHighScore());
+    for (int i = 0; i < 8; ++i) g.update(InputFrame{});
+    while (!((g.tick() >> 3) & 1)) g.update(InputFrame{});
+    shot(r, sc, "5b_game_over_high_score");
 }
 
 void test_hud_only_redrawn_when_changed() {
@@ -178,11 +206,45 @@ void test_render_lineup() {
     cap.save("10_lineup");
 }
 
+// Cards: every pixel inside the card is drawn; nothing outside it.
+void test_card_covers_exactly_its_rect() {
+    static gfx::IndexStrip s;
+    const int sizes[][2] = {{16, 16}, {17, 19}, {40, 23}, {256, 184}};
+    for (const auto& sz : sizes) {
+        for (int y0 = 0; y0 < gfx::kScreenH; y0 += gfx::kMaxStripRows) {
+            s.y0 = y0; s.h = gfx::kMaxStripRows;
+            if (s.y0 + s.h > gfx::kScreenH) s.h = gfx::kScreenH - s.y0;
+            gfx::fillRows(s, s.y0, s.h, 0);
+            const int x = 31, y = 40;
+            drawCardPx(s, x, y, sz[0], sz[1], false);   // no vines, for an exact check
+            for (int yy = s.y0; yy < s.y0 + s.h; ++yy)
+                for (int xx = 0; xx < gfx::kScreenW; ++xx) {
+                    const bool inside = xx >= x && xx < x + sz[0] && yy >= y && yy < y + sz[1];
+                    const bool corner = (xx - x < 3 || x + sz[0] - 1 - xx < 3) &&
+                                        (yy - y < 3 || y + sz[1] - 1 - yy < 3);
+                    if (!inside) TEST_ASSERT_EQUAL_HEX8(0, s.row(yy)[xx]);
+                    else if (!corner) TEST_ASSERT_NOT_EQUAL(0, s.row(yy)[xx]);
+                }
+        }
+    }
+}
+
+// A button draws pressed only while a touch is inside its rect.
+void test_button_pressed_state_follows_touch() {
+    const Rect r = kStartButton;
+    TEST_ASSERT_TRUE(buttonPressed(r, true, Point{(int16_t)(r.x + 1), (int16_t)(r.y + 1)}));
+    TEST_ASSERT_FALSE(buttonPressed(r, false, Point{(int16_t)(r.x + 1), (int16_t)(r.y + 1)}));
+    TEST_ASSERT_FALSE(buttonPressed(r, true, Point{(int16_t)(r.x + r.w), r.y}));
+}
+
 int main(int, char**) {
     UNITY_BEGIN();
     RUN_TEST(test_render_all_screens);
+    RUN_TEST(test_render_new_high_score);
     RUN_TEST(test_hud_only_redrawn_when_changed);
     RUN_TEST(test_render_each_setting);
     RUN_TEST(test_render_lineup);
+    RUN_TEST(test_card_covers_exactly_its_rect);
+    RUN_TEST(test_button_pressed_state_follows_touch);
     return UNITY_END();
 }

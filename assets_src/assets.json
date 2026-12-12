@@ -14,15 +14,19 @@
     {"name": "bee",         "file": "sprites/bee.png",        "frame_w": 32,  "frame_h": 24, "frames": 2, "bank": 4},
     {"name": "dragonfly",   "file": "sprites/dragonfly.png",  "frame_w": 32,  "frame_h": 16, "frames": 2, "bank": 4},
     {"name": "puddle",      "file": "sprites/puddle.png",     "frame_w": 32,  "frame_h": 12, "frames": 1, "bank": 3},
-    {"name": "heart",       "file": "sprites/heart.png",      "frame_w": 8,   "frame_h": 8, "frames": 1, "scale": 2, "bank": 0},
-    {"name": "pause_icon",  "file": "sprites/pause.png",      "frame_w": 8,   "frame_h": 8, "frames": 1, "scale": 2, "bank": 0},
-    {"name": "logo_berry",  "file": "sprites/logo_berry.png", "frame_w": 16,  "frame_h": 16, "frames": 1, "scale": 2, "bank": 0},
     {"name": "tiles",       "file": "tiles/tiles.png",        "frame_w": 32,  "frame_h": 32, "frames": 10,  "bank": 11},
     {"name": "clouds",      "file": "tiles/clouds.png",       "frame_w": 320, "frame_h": 64, "frames": 1,  "bank": 7},
     {"name": "far_hills",   "file": "tiles/far_hills.png",    "frame_w": 320, "frame_h": 80, "frames": 1,  "bank": 8},
     {"name": "near_hills",  "file": "tiles/near_hills.png",   "frame_w": 320, "frame_h": 64, "frames": 1,  "bank": 9},
     {"name": "hedge",       "file": "tiles/hedge.png",        "frame_w": 320, "frame_h": 48, "frames": 1,  "bank": 10},
     {"name": "font_regular", "file": "ui/font_regular.png", "frame_w": 10, "frame_h": 12, "frames": 48, "bank": 13, "chars": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'!-=.,:/?%()"},
-    {"name": "font_heading", "file": "ui/font_heading.png", "frame_w": 16, "frame_h": 20, "frames": 48, "bank": 13, "chars": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'!-=.,:/?%()"}
+    {"name": "font_heading", "file": "ui/font_heading.png", "frame_w": 16, "frame_h": 20, "frames": 48, "bank": 13, "chars": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'!-=.,:/?%()"},
+    {"name": "card",       "file": "ui/card.png",       "frame_w": 8,   "frame_h": 8,  "frames": 9, "bank": 12},
+    {"name": "card_vine",  "file": "ui/card_vine.png",  "frame_w": 16,  "frame_h": 16, "frames": 2, "bank": 12},
+    {"name": "button",     "file": "ui/button.png",     "frame_w": 8,   "frame_h": 30, "frames": 6, "bank": 12},
+    {"name": "pill",       "file": "ui/pill.png",       "frame_w": 8,   "frame_h": 22, "frames": 6, "bank": 12},
+    {"name": "icons",      "file": "ui/icons.png",      "frame_w": 16,  "frame_h": 16, "frames": 9, "bank": 12},
+    {"name": "hud_bar",    "file": "ui/hud_bar.png",    "frame_w": 320, "frame_h": 32, "frames": 1, "bank": 12},
+    {"name": "cal_target", "file": "ui/cal_target.png", "frame_w": 32,  "frame_h": 32, "frames": 2, "bank": 12}
   ]
 }
