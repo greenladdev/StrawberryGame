@@ -14,6 +14,7 @@ void InputMapper::onEvent(const TouchEvent& e) {
     switch (e.type) {
     case TouchEventType::Down:
         _downAt = Point{e.x, e.y};
+        _lastAt = _downAt;
         _downMs = e.ms;
         if (_mode == InputMode::Menu) {
             _zone = Zone::Menu;
@@ -28,7 +29,8 @@ void InputMapper::onEvent(const TouchEvent& e) {
         }
         break;
     case TouchEventType::Move:
-        break;   // zone is fixed at touch-down
+        _lastAt = Point{e.x, e.y};  // zone stays fixed at touch-down
+        break;
     case TouchEventType::Up:
         if (_zone == Zone::Jump) {
             _f.jumpReleased = true;
@@ -45,6 +47,8 @@ InputFrame InputMapper::endTick() {
     InputFrame out = _f;
     out.jumpHeld = (_zone == Zone::Jump);
     out.slideHeld = (_zone == Zone::Slide);
+    out.touching = (_zone != Zone::None);
+    out.touch = _lastAt;
     _f = InputFrame{};
     return out;
 }

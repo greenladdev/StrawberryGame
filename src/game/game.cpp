@@ -67,6 +67,8 @@ void Game::debugSetSetting(int s) {
 void Game::update(const InputFrame& in) {
     _eventCount = 0;
     ++_tick;
+    _touching = in.touching;
+    _touch = in.touch;
     _fader.tick();
 
     switch (_state) {

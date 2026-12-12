@@ -294,6 +294,57 @@ void test_camera_screen_x_has_half_steps() {
     TEST_ASSERT_TRUE(sawOdd);
 }
 
+// ---- held touch position -----------------------------------------------------
+static TouchEvent ev(TouchEventType t, int x, int y, uint32_t ms) {
+    TouchEvent e;
+    e.type = t; e.x = (int16_t)x; e.y = (int16_t)y; e.ms = ms;
+    return e;
+}
+
+void test_input_reports_held_touch_position() {
+    InputMapper m;
+    m.setMode(InputMode::Menu);
+    InputFrame f = m.endTick();
+    TEST_ASSERT_FALSE(f.touching);
+    m.onEvent(ev(TouchEventType::Down, 60, 50, 0));
+    f = m.endTick();
+    TEST_ASSERT_TRUE(f.touching);
+    TEST_ASSERT_EQUAL(60, f.touch.x);
+    TEST_ASSERT_EQUAL(50, f.touch.y);
+    TEST_ASSERT_EQUAL(0, f.tapCount);              // no tap until release
+    m.onEvent(ev(TouchEventType::Move, 64, 52, 30));
+    f = m.endTick();
+    TEST_ASSERT_TRUE(f.touching);
+    TEST_ASSERT_EQUAL(64, f.touch.x);
+    m.onEvent(ev(TouchEventType::Up, 64, 52, 60));
+    f = m.endTick();
+    TEST_ASSERT_FALSE(f.touching);
+    TEST_ASSERT_EQUAL(1, f.tapCount);              // tap fires on release, as before
+}
+
+void test_input_touching_in_play_mode() {
+    InputMapper m;
+    m.setMode(InputMode::Play);
+    m.onEvent(ev(TouchEventType::Down, 100, 20, 0));
+    InputFrame f = m.endTick();
+    TEST_ASSERT_TRUE(f.touching);
+    TEST_ASSERT_TRUE(f.jumpHeld);
+}
+
+void test_game_keeps_last_touch() {
+    MemoryStore st;
+    Game g(gameAssets(), st, fixedSeed);
+    g.begin(false);
+    InputFrame f;
+    f.touching = true;
+    f.touch = Point{70, 55};
+    g.update(f);
+    TEST_ASSERT_TRUE(g.touching());
+    TEST_ASSERT_EQUAL(70, g.touchPoint().x);
+    g.update(InputFrame{});
+    TEST_ASSERT_FALSE(g.touching());
+}
+
 int main(int, char**) {
     UNITY_BEGIN();
     RUN_TEST(test_boot_to_calibrate_or_title);
@@ -314,5 +365,8 @@ int main(int, char**) {
     RUN_TEST(test_run_animation_speed_follows_scroll);
     RUN_TEST(test_run_animation_stays_in_range_on_long_runs);
     RUN_TEST(test_camera_screen_x_has_half_steps);
+    RUN_TEST(test_input_reports_held_touch_position);
+    RUN_TEST(test_input_touching_in_play_mode);
+    RUN_TEST(test_game_keeps_last_touch);
     return UNITY_END();
 }

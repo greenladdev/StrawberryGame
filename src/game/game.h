@@ -56,6 +56,8 @@ public:
         return _state == GameState::Playing ? InputMode::Play : InputMode::Menu;
     }
     uint32_t tick() const { return _tick; }
+    bool touching() const { return _touching; }
+    Point touchPoint() const { return _touch; }
     int cameraX() const { return (int)(_camX >> 16); }
     // Camera in screen px (half logical px), for smooth scrolling.
     int cameraScreenX() const { return (int)(_camX >> 15); }
@@ -101,6 +103,8 @@ private:
 
     GameState _state = GameState::Title;
     uint32_t _tick = 0;
+    bool _touching = false;
+    Point _touch{0, 0};
     int64_t _camX = 0;
     int32_t _speed = 0;
     Player _player;

@@ -37,6 +37,9 @@ struct InputFrame {
     bool jumpReleased = false; // a jump-zone touch ended this tick
     bool slideHeld = false;
     bool pausePressed = false;
+    // any mode
+    bool touching = false;     // a finger is down at the end of the tick
+    Point touch{0, 0};         // its latest position (logical px) while touching
     // menu
     static constexpr int kMaxTaps = 4;
     uint8_t tapCount = 0;
@@ -65,6 +68,7 @@ private:
     Zone _zone = Zone::None;
     InputFrame _f;
     Point _downAt{0, 0};
+    Point _lastAt{0, 0};
     uint32_t _downMs = 0;
 };
 
