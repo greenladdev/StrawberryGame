@@ -2,7 +2,7 @@
   "_comment": "Palette banks: bank*16 + colour is the strip index. Each bank has 16 colours, either the same in every setting ('all') or per setting ('settings'). Colour 0 is transparent in images. See assets_src/README.md.",
   "order": ["garden", "field", "greenhouse", "sunset"],
   "banks": [
-    {"bank": 0, "name": "ui", "settings": {
+    {"bank": 0, "name": "base", "settings": {
       "garden":     ["#7ec8ff", "#c8ecff", "#9bd3a0", "#6fb38a", "#1e6b3a", "#3fa34d", "#8b5a2b", "#5a3820", "#e8283c", "#9e1530", "#ffd23c", "#fff8f0", "#7a4a26", "#ffd2b0", "#ff7fae", "#1a1020"],
       "field":      ["#9fd8ff", "#ffe9d6", "#e89aa8", "#c46a7e", "#2b7a2b", "#56b847", "#a0653a", "#6b4226", "#e8283c", "#9e1530", "#ffd23c", "#fff8f0", "#7a4a26", "#ffd2b0", "#ff7fae", "#1a1020"],
       "greenhouse": ["#cfe9d8", "#f2fff6", "#a7c4b5", "#7d9c8c", "#1f5e45", "#4caf6a", "#c0693f", "#7d3f24", "#e8283c", "#9e1530", "#ffd23c", "#ffffff", "#7a4a26", "#ffd2b0", "#ff7fae", "#1a1020"],
