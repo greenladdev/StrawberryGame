@@ -65,7 +65,8 @@ def flip(g):
 def palette_bytes():
     with open(os.path.join(SRC, "palettes.json")) as f:
         pal = json.load(f)
-    colours = pal["settings"]["garden"] + pal["mia"][12:16]
+    bank0 = next(b for b in pal["banks"] if b["bank"] == 0)
+    colours = bank0["all"] if "all" in bank0 else bank0["settings"]["garden"]
     out = []
     for c in colours:
         out += [int(c[1:3], 16), int(c[3:5], 16), int(c[5:7], 16)]

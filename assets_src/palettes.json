@@ -1,35 +1,12 @@
 {
-  "_comment": "16-colour palettes. Index order is fixed (see assets_src/README.md). Indices 12-15 come from 'mia' for every setting.",
-  "legend": {
-    "0": "sky (also transparent in sprites)",
-    "1": "sky horizon / water",
-    "2": "far hills",
-    "3": "far hills shade",
-    "4": "dark green",
-    "5": "leaf green",
-    "6": "soil",
-    "7": "soil dark",
-    "8": "strawberry red",
-    "9": "dark red",
-    "10": "gold (golden strawberry, berry seeds)",
-    "11": "white",
-    "12": "Mia hair (brown)",
-    "13": "Mia skin",
-    "14": "Mia dress",
-    "15": "outline"
-  },
-  "mia": ["#000000", "#000000", "#000000", "#000000", "#000000", "#000000",
-          "#000000", "#000000", "#000000", "#000000", "#000000", "#000000",
-          "#7a4a26", "#ffd2b0", "#ff7fae", "#1a1020"],
-  "settings": {
-    "garden":     ["#7ec8ff", "#c8ecff", "#9bd3a0", "#6fb38a", "#1e6b3a", "#3fa34d",
-                   "#8b5a2b", "#5a3820", "#e8283c", "#9e1530", "#ffd23c", "#fff8f0"],
-    "field":      ["#9fd8ff", "#ffe9d6", "#e89aa8", "#c46a7e", "#2b7a2b", "#56b847",
-                   "#a0653a", "#6b4226", "#e8283c", "#9e1530", "#ffd23c", "#fff8f0"],
-    "greenhouse": ["#cfe9d8", "#f2fff6", "#a7c4b5", "#7d9c8c", "#1f5e45", "#4caf6a",
-                   "#c0693f", "#7d3f24", "#e8283c", "#9e1530", "#ffd23c", "#ffffff"],
-    "sunset":     ["#ff9a5c", "#ffd38a", "#7a3f6b", "#4f2650", "#24443a", "#3d6e4a",
-                   "#6e4430", "#43281f", "#ff3b4a", "#a0183a", "#ffe066", "#fff0e0"]
-  },
-  "order": ["garden", "field", "greenhouse", "sunset"]
+  "_comment": "Palette banks: bank*16 + colour is the strip index. Each bank has 16 colours, either the same in every setting ('all') or per setting ('settings'). Colour 0 is transparent in images. See assets_src/README.md.",
+  "order": ["garden", "field", "greenhouse", "sunset"],
+  "banks": [
+    {"bank": 0, "name": "ui", "settings": {
+      "garden":     ["#7ec8ff", "#c8ecff", "#9bd3a0", "#6fb38a", "#1e6b3a", "#3fa34d", "#8b5a2b", "#5a3820", "#e8283c", "#9e1530", "#ffd23c", "#fff8f0", "#7a4a26", "#ffd2b0", "#ff7fae", "#1a1020"],
+      "field":      ["#9fd8ff", "#ffe9d6", "#e89aa8", "#c46a7e", "#2b7a2b", "#56b847", "#a0653a", "#6b4226", "#e8283c", "#9e1530", "#ffd23c", "#fff8f0", "#7a4a26", "#ffd2b0", "#ff7fae", "#1a1020"],
+      "greenhouse": ["#cfe9d8", "#f2fff6", "#a7c4b5", "#7d9c8c", "#1f5e45", "#4caf6a", "#c0693f", "#7d3f24", "#e8283c", "#9e1530", "#ffd23c", "#ffffff", "#7a4a26", "#ffd2b0", "#ff7fae", "#1a1020"],
+      "sunset":     ["#ff9a5c", "#ffd38a", "#7a3f6b", "#4f2650", "#24443a", "#3d6e4a", "#6e4430", "#43281f", "#ff3b4a", "#a0183a", "#ffe066", "#fff0e0", "#7a4a26", "#ffd2b0", "#ff7fae", "#1a1020"]
+    }}
+  ]
 }
