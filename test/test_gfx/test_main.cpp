@@ -227,7 +227,7 @@ void test_text_shadow_offset_is_one_logical_pixel() {
 
 // ---- renderer --------------------------------------------------------------------
 struct FakePresenter : Presenter {
-    uint16_t bufs[2][kPanelW * kMaxStripRows];
+    alignas(4) uint16_t bufs[2][kPanelW * kMaxStripRows];
     int pushes = 0, panelRows = 0;
     uint16_t* buffer(int i) override { return bufs[i]; }
     void push(int y, int rows, int) override { ++pushes; panelRows += rows; (void)y; }

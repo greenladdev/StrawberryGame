@@ -59,6 +59,7 @@ void Game::startRun() {
 }
 
 void Game::debugSetSetting(int s) {
+    if (s < 0 || s >= kSettingCount) return;
     _setting = s;
     _fader.set(_a.settingPalettes[s]);
 }

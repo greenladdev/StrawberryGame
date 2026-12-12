@@ -19,7 +19,7 @@ void setUp() {}
 void tearDown() {}
 
 struct CapturePresenter : gfx::Presenter {
-    uint16_t bufs[2][gfx::kPanelW * gfx::kMaxStripRows];
+    alignas(4) uint16_t bufs[2][gfx::kPanelW * gfx::kMaxStripRows];
     uint16_t frame[gfx::kPanelH][gfx::kPanelW];
     int rowsPushed = 0;
     uint16_t* buffer(int i) override { return bufs[i]; }

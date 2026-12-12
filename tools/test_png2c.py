@@ -121,6 +121,32 @@ class Png2cTest(unittest.TestCase):
         self.errors([{"name": "a", "file": "sprites/a.png", "frame_w": 2, "frame_h": 1}],
                     palettes([bank(0, all=GARDEN[:12])]), "16 colours")
 
+    def test_rejects_wrong_frame_count(self):
+        self.png("a.png", 4, 1)
+        self.errors([{"name": "a", "file": "sprites/a.png", "frame_w": 2, "frame_h": 1, "frames": 3}],
+                    palettes([bank(0, all=GARDEN)]), "has 2 frames, assets.json says 3")
+
+    def test_rejects_bad_scale(self):
+        self.png("a.png", 2, 1)
+        self.errors([{"name": "a", "file": "sprites/a.png", "frame_w": 2, "frame_h": 1, "scale": 0}],
+                    palettes([bank(0, all=GARDEN)]), "scale")
+
+    def test_rejects_malformed_colour(self):
+        self.png("a.png", 2, 1)
+        cols = list(GARDEN)
+        cols[3] = "#12345"
+        self.errors([{"name": "a", "file": "sprites/a.png", "frame_w": 2, "frame_h": 1}],
+                    palettes([bank(0, all=cols)]), "#12345")
+
+    def test_header_has_size_constants(self):
+        self.png("a.png", 4, 3)
+        self.write([{"name": "a", "file": "sprites/a.png", "frame_w": 2, "frame_h": 3, "frames": 2}],
+                   palettes([bank(0, all=GARDEN)]))
+        png2c.build(self.src, self.out)
+        with open(os.path.join(self.out, "assets.h")) as f:
+            hdr = f.read()
+        self.assertIn("constexpr int a_w = 2, a_h = 3, a_frames = 2;", hdr)
+
     def test_rejects_duplicate_bank(self):
         self.png("a.png", 2, 1)
         self.errors([{"name": "a", "file": "sprites/a.png", "frame_w": 2, "frame_h": 1}],

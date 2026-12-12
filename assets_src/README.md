@@ -38,8 +38,10 @@ a bank that isn't defined, or a bank is missing colours for a setting.
 ## Image rules
 
 - **Indexed PNG** (palette mode) using only indices 0–15. RGB images are rejected.
-- **Frames side by side**, left to right, all the same size. Frame sizes and
-  banks are listed in `assets.json`.
+- **Frames side by side**, left to right, all the same size. Frame sizes,
+  frame counts and banks are listed in `assets.json`; the build stops if a
+  sheet has a different number of frames, or if Mia or the tiles don't match
+  their gameplay sizes.
 - Frame width must be **even** (two pixels are packed into each byte).
 - One image pixel is one screen pixel, except the bank-0 images marked
   `"scale": 2`, which are still drawn at the old half resolution and doubled.

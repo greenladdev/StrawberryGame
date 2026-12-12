@@ -13,6 +13,7 @@ Rules:   images are palette ('P') PNGs using indices 0..15 only (0 is
 """
 import json
 import os
+import re
 import sys
 
 from PIL import Image
@@ -29,6 +30,8 @@ class AssetError(Exception):
 
 
 def rgb565(hexstr):
+    if not re.fullmatch(r"#[0-9a-fA-F]{6}", str(hexstr)):
+        raise AssetError(f"colour {hexstr!r} is not of the form #rrggbb")
     r, g, b = int(hexstr[1:3], 16), int(hexstr[3:5], 16), int(hexstr[5:7], 16)
     return ((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3)
 
@@ -39,6 +42,8 @@ def load_image(src, entry):
     if img.mode != "P":
         raise AssetError(f"{entry['file']}: must be an indexed (palette) PNG, got mode {img.mode}")
     scale = entry.get("scale", 1)
+    if not isinstance(scale, int) or isinstance(scale, bool) or scale < 1:
+        raise AssetError(f"{entry['file']}: scale must be a positive whole number, got {scale!r}")
     if scale != 1:
         img = img.resize((img.width * scale, img.height * scale), Image.NEAREST)
     fw, fh = entry["frame_w"] * scale, entry["frame_h"] * scale
@@ -49,6 +54,8 @@ def load_image(src, entry):
     if img.width % fw:
         raise AssetError(f"{entry['file']}: width {img.width} is not a multiple of frame_w {fw}")
     frames = img.width // fw
+    if "frames" in entry and frames != entry["frames"]:
+        raise AssetError(f"{entry['file']}: has {frames} frames, assets.json says {entry['frames']}")
     if frames > 255:
         raise AssetError(f"{entry['file']}: too many frames ({frames})")
     px = img.load()
@@ -115,6 +122,7 @@ def build(src, out):
         total += len(data)
         name = e["name"]
         h.append(f"extern const gfx::Image4 {name};   // {n} x {w}x{hh}, bank {bank}")
+        h.append(f"constexpr int {name}_w = {w}, {name}_h = {hh}, {name}_frames = {n};")
         c.append(f"static const uint8_t {name}_data[{len(data)}] = {{")
         for i in range(0, len(data), 24):
             c.append("    " + ", ".join(f"0x{b:02x}" for b in data[i:i + 24]) + ",")

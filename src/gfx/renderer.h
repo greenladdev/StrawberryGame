@@ -16,7 +16,8 @@ namespace gfx {
 class Presenter {
 public:
     virtual ~Presenter() = default;
-    virtual uint16_t* buffer(int i) = 0;   // i = 0 or 1; kPanelW x kMaxStripRows
+    // i = 0 or 1; kPanelW x kMaxStripRows pixels, 4-byte aligned (expandStrip stores words).
+    virtual uint16_t* buffer(int i) = 0;
     virtual void beginFrame() {}
     virtual void push(int panelY, int panelRows, int bufferIndex) = 0;
     virtual void endFrame() {}             // waits for all transfers

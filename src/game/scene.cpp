@@ -20,6 +20,14 @@ using gfx::IndexStrip;
 // Bank-0 palette indices (see assets_src/README.md).
 constexpr uint8_t kRed = 8, kDarkRed = 9, kGold = 10, kWhite = 11, kOutline = 15;
 
+// The art must match the gameplay sizes (png2c emits the image sizes). A
+// repainted sheet with the wrong size or frame count fails here, not on screen.
+static_assert(assets::tiles_w == TILE * gfx::kScale && assets::tiles_h == assets::tiles_w,
+              "tiles.png frames must be square, 2x the gameplay tile size");
+static_assert(assets::mia_w == MIA_W * gfx::kScale && assets::mia_h == MIA_H * gfx::kScale,
+              "mia.png frames must be 2x Mia's gameplay size");
+static_assert(assets::mia_frames == kMiaHurt + 1, "mia.png must have every frame in anim.h");
+
 // Logical layout.
 constexpr int kPlayfieldYL = gfx::kPlayfieldY / gfx::kScale;   // 16
 constexpr int kWorldTopY = kPlayfieldYL - 8;                   // logical y of world y 0
