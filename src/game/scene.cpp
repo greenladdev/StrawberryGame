@@ -259,25 +259,25 @@ void GameScene::drawGameOver(IndexStrip& s) {
     drawCard(s, 16, 20, 128, 92);
     const bool blink = (_g.tick() >> 3) & 1;
     if (_g.newHighScore()) {
-        if (blink) centredText(s, 50, "NEW HIGH SCORE!", kFontHeading, TextColour::Gold);
+        if (blink) centredText(s, 46, "NEW HIGH SCORE!", kFontHeading, TextColour::Gold);
     } else {
-        centredText(s, 50, "GAME OVER", kFontHeading, TextColour::Red);
+        centredText(s, 46, "GAME OVER", kFontHeading, TextColour::Red);
     }
     char buf[32];
     snprintf(buf, sizeof buf, "%lu", (unsigned long)_g.score().total());
-    centredText(s, 76, buf, kFontHeading, TextColour::Red);
-    struct Row { Icon icon; const char* label; long value; const char* unit; TextColour c; };
+    centredText(s, 70, buf, kFontHeading, TextColour::Red);
+    // Large text so the stats read at a glance: label on the left, value on the right.
+    struct Row { const char* label; long value; const char* unit; TextColour c; };
     const Row rows[] = {
-        {kIconFlag, "DISTANCE", (long)_g.score().metres(), "M", TextColour::Red},
-        {kIconStrawberry, "BERRIES", (long)_g.score().strawberries(), "", TextColour::Red},
-        {kIconTrophy, "BEST", (long)_g.highScore(), "", TextColour::Gold},
+        {"DISTANCE", (long)_g.score().metres(), "M", TextColour::Red},
+        {"BERRIES", (long)_g.score().strawberries(), "", TextColour::Red},
+        {"BEST", (long)_g.highScore(), "", TextColour::Gold},
     };
     for (int i = 0; i < 3; ++i) {
-        const int y = 104 + i * 22;
-        drawIcon(s, rows[i].icon, 64, y - 3);
-        gfx::drawText(s, 86, y, rows[i].label, kFontRegular, rows[i].c);
+        const int y = 100 + i * 25;
+        gfx::drawText(s, 52, y, rows[i].label, kFontHeading, rows[i].c);
         snprintf(buf, sizeof buf, "%ld%s", rows[i].value, rows[i].unit);
-        gfx::drawText(s, 256 - gfx::textWidth(buf, kFontRegular), y, buf, kFontRegular, rows[i].c);
+        gfx::drawText(s, 268 - gfx::textWidth(buf, kFontHeading), y, buf, kFontHeading, rows[i].c);
     }
     drawButton(s, kRetryButton, "RETRY", pressed(kRetryButton));
     drawButton(s, kTitleButton, "TITLE", pressed(kTitleButton));
