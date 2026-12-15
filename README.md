@@ -12,6 +12,8 @@ dragonflies and gaps.
 - Chiptune sound effects and a title jingle; the RGB LED flashes on pickups and hits
 - High score, mute setting and touch calibration are saved on the board (no SD card needed)
 
+<img width="1944" height="1464" alt="grid" src="https://github.com/user-attachments/assets/528abcdd-4186-41f8-84a8-f91756a54ab7" />
+
 ## Controls
 
 | Action | How |
